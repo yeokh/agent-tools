@@ -1,0 +1,25 @@
+[project]
+name = "a2a-local"
+version = "0.1.0"
+description = "Local A2A demo server, ACP→A2A proxy, and test client"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "a2a-sdk[http-server]>=1.2.0",
+  "openai>=1.0.0",
+  "httpx>=0.27.0",
+  "uvicorn>=0.30.0",
+  "websockets>=12.0",
+]
+
+[project.scripts]
+a2a-server = "a2a_server.__main__:main"
+a2a-proxy = "a2a_proxy.__main__:main"
+a2a-client = "a2a_client.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["a2a_server*", "a2a_proxy*", "a2a_client*", "shared*"]

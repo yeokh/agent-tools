@@ -1,0 +1,44 @@
+# Dotenv / secrets
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.*
+
+# Virtualenvs / tool caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.cache/
+
+# Editor / OS junk
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Go / build output
+bin/
+dist/
+build/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Local data
+*.db
+*.sqlite
+*.sqlite3
+
+# Temp / cache
+tmp/
+temp/
+node_modules/
