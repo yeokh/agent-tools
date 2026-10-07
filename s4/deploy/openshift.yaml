@@ -1,0 +1,237 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: s4-data
+  labels:
+    app: s4
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+# Optional file-browser PVC. Uncomment and set LOCAL_STORAGE_PATHS=/opt/app-root/src/data.
+# ---
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: s4-local-storage
+#   labels:
+#     app: s4
+# spec:
+#   accessModes:
+#     - ReadWriteOnce
+#   resources:
+#     requests:
+#       storage: 50Gi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: s4-secret
+  labels:
+    app: s4
+type: Opaque
+stringData:
+  AWS_ACCESS_KEY_ID: "s4admin"
+  AWS_SECRET_ACCESS_KEY: "s4secret"
+  UI_USERNAME: ""
+  UI_PASSWORD: ""
+  JWT_SECRET: ""
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s4
+  labels:
+    app: s4
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: s4
+  template:
+    metadata:
+      labels:
+        app: s4
+    spec:
+      securityContext:
+        fsGroup: 0
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: s4
+          # Replace with your built image, e.g. image-registry.openshift-image-registry.svc:5000/<ns>/s4:latest
+          image: s4:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: web-ui
+              containerPort: 5000
+            - name: s3-api
+              containerPort: 7480
+            - name: mcp
+              containerPort: 8000
+          env:
+            - name: AWS_S3_ENDPOINT
+              value: "http://localhost:7480"
+            - name: AWS_DEFAULT_REGION
+              value: "us-east-1"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s4-secret
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s4-secret
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: UI_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: s4-secret
+                  key: UI_USERNAME
+                  optional: true
+            - name: UI_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: s4-secret
+                  key: UI_PASSWORD
+                  optional: true
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: s4-secret
+                  key: JWT_SECRET
+                  optional: true
+            - name: PORT
+              value: "5000"
+            - name: IP
+              value: "0.0.0.0"
+            - name: JWT_EXPIRATION_HOURS
+              value: "8"
+            - name: COOKIE_REQUIRE_HTTPS
+              value: "true"
+            - name: LOCAL_STORAGE_PATHS
+              value: ""
+            - name: MAX_FILE_SIZE_GB
+              value: "20"
+            - name: MAX_CONCURRENT_TRANSFERS
+              value: "2"
+            - name: NODE_ENV
+              value: "production"
+          readinessProbe:
+            httpGet:
+              path: /api
+              port: web-ui
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api
+              port: web-ui
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/ceph/radosgw
+            # Optional file-browser PVC:
+            # - name: local-storage
+            #   mountPath: /opt/app-root/src/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: s4-data
+        # - name: local-storage
+        #   persistentVolumeClaim:
+        #     claimName: s4-local-storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: s4
+  labels:
+    app: s4
+spec:
+  selector:
+    app: s4
+  ports:
+    - name: web-ui
+      port: 5000
+      targetPort: web-ui
+    - name: s3-api
+      port: 7480
+      targetPort: s3-api
+    - name: mcp
+      port: 8000
+      targetPort: mcp
+---
+# Optional Route. For HTTP-only in-cluster use, omit this document.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: s4-ui
+  labels:
+    app: s4
+spec:
+  to:
+    kind: Service
+    name: s4
+  port:
+    targetPort: web-ui
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+# Optional Route. Makes the S3 API reachable from outside the cluster.
+# AWS_ENDPOINT_URL=https://<route-host>
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: s4-s3
+  labels:
+    app: s4
+spec:
+  to:
+    kind: Service
+    name: s4
+  port:
+    targetPort: s3-api
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+# Optional Route for the MCP server: https://<route-host>/mcp
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: s4-mcp
+  labels:
+    app: s4
+spec:
+  to:
+    kind: Service
+    name: s4
+  port:
+    targetPort: mcp
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

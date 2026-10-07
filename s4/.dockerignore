@@ -1,0 +1,7 @@
+.git
+.gitignore
+deploy
+README.md
+**/*.md
+scripts/fetch-vendor.sh
+!seed/**

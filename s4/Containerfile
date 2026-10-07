@@ -1,0 +1,236 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# S4 — Super Simple Storage Service on Red Hat UBI
+#
+# Single-container S3-compatible object storage (Ceph RGW + POSIX backend)
+# with a React/Node.js management UI.
+# OpenShift DevSpaces / restricted-v2 SCC compatible (runs as arbitrary UID).
+#
+# Build host needs UBI repos and (unless vendored) GitHub, npm, PyPI, and a
+# Ceph Reef el9 yum source. Runtime is offline.
+#
+#   ./scripts/fetch-vendor.sh
+#   podman build -t s4-server:latest .
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Stage 1: Build TypeScript frontend + backend ──────────────────────────────
+FROM registry.access.redhat.com/ubi9/nodejs-20 AS node-builder
+
+USER 0
+WORKDIR /tmp/s4
+
+ARG S4_VERSION=0.3.2
+ARG S4_SRC_URL=""
+ARG NPM_REGISTRY=""
+
+COPY vendor/ /opt/vendor/
+COPY mcp/package.json /tmp/mcp/package.json
+
+RUN set -eux; \
+    if [ -f /opt/vendor/s4-src.tar.gz ]; then \
+      tar -xzf /opt/vendor/s4-src.tar.gz --strip-components=1; \
+    else \
+      url="${S4_SRC_URL:-https://github.com/rh-aiservices-bu/s4/archive/refs/tags/v${S4_VERSION}.tar.gz}"; \
+      curl -fsSL "$url" -o /tmp/s4-src.tar.gz; \
+      tar -xzf /tmp/s4-src.tar.gz --strip-components=1; \
+      rm -f /tmp/s4-src.tar.gz; \
+    fi
+
+RUN set -eux; \
+    if [ -n "${NPM_REGISTRY}" ]; then npm config set registry "${NPM_REGISTRY}"; fi; \
+    if [ -f /opt/vendor/npm-cache.tar.gz ]; then \
+      mkdir -p /tmp/npm-cache; \
+      tar -xzf /opt/vendor/npm-cache.tar.gz -C /tmp/npm-cache; \
+      export npm_config_cache=/tmp/npm-cache; \
+      export npm_config_offline=true; \
+    fi; \
+    npm install; \
+    npm run build; \
+    cd backend && npm install --omit=dev; \
+    cd /tmp/mcp && npm install --omit=dev
+
+# ── Stage 2: Runtime — UBI9 + Ceph RGW (Reef) + Node.js ─────────────────────
+#
+# ubi9/nodejs-20 provides Node.js 20 on a UBI9 base.
+# Ceph Reef (18.x) packages come from CEPH_REPO_BASE (default: official Reef el9).
+# For disconnected builds, point CEPH_REPO_BASE at an internal mirror and vendor
+# the remaining files via ./scripts/fetch-vendor.sh.
+#
+# POSIX filter (rgw filter = posix) requires Ceph 18.2.x+.
+FROM registry.access.redhat.com/ubi9/nodejs-20 AS runtime
+
+USER root
+
+ARG S4_VERSION=0.3.2
+ARG S5CMD_VERSION=2.2.2
+ARG S5CMD_URL=""
+ARG CEPH_REPO_BASE=https://download.ceph.com/rpm-reef/el9
+ARG CEPH_GPG_URL=https://download.ceph.com/keys/release.asc
+ARG PIP_INDEX_URL=""
+ARG PIP_TRUSTED_HOST=""
+
+ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
+    PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
+
+COPY vendor/ /opt/vendor/
+
+# ── 1. System dependencies + Ceph Reef radosgw ───────────────────────────────
+# EPEL supplies gperftools-libs / libarrow / libparquet required by ceph-radosgw.
+# Use a direct baseurl (metalink mirrors are often stale). Skip installing curl —
+# ubi9 already has curl-minimal, and full curl conflicts with it.
+RUN set -eux; \
+    if [ -f /opt/vendor/ceph-release.asc ]; then \
+      cp /opt/vendor/ceph-release.asc /etc/pki/rpm-gpg/RPM-GPG-KEY-CEPH; \
+    else \
+      curl -fsSL "${CEPH_GPG_URL}" -o /etc/pki/rpm-gpg/RPM-GPG-KEY-CEPH; \
+    fi; \
+    rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-CEPH; \
+    printf '%s\n' \
+      '[ceph]' \
+      'name=Ceph Reef' \
+      "baseurl=${CEPH_REPO_BASE}/\$basearch" \
+      'enabled=1' \
+      'gpgcheck=1' \
+      'gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CEPH' \
+      '[ceph-noarch]' \
+      'name=Ceph Reef noarch' \
+      "baseurl=${CEPH_REPO_BASE}/noarch" \
+      'enabled=1' \
+      'gpgcheck=1' \
+      'gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CEPH' \
+      > /etc/yum.repos.d/ceph.repo; \
+    printf '%s\n' \
+      '[epel]' \
+      'name=Extra Packages for Enterprise Linux 9' \
+      'baseurl=https://dl.fedoraproject.org/pub/epel/9/Everything/$basearch' \
+      'enabled=1' \
+      'gpgcheck=0' \
+      > /etc/yum.repos.d/epel.repo; \
+    dnf install -y --setopt=install_weak_deps=False \
+        ceph-radosgw \
+        python3-pip \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf
+
+# ── 2. Process supervisor (supervisord) ──────────────────────────────────────
+RUN set -eux; \
+    if ls /opt/vendor/pip/*.whl >/dev/null 2>&1; then \
+      pip3 install --no-cache-dir --no-index --find-links /opt/vendor/pip supervisor; \
+    else \
+      pip3 install --no-cache-dir supervisor; \
+    fi; \
+    rm -rf /root/.cache/pip
+
+# ── 3. s5cmd — optional S3 CLI for debugging / administration ────────────────
+RUN set -eux; \
+    if [ -f /opt/vendor/s5cmd.tar.gz ]; then \
+      tar -xzf /opt/vendor/s5cmd.tar.gz -C /usr/local/bin/ s5cmd; \
+    else \
+      url="${S5CMD_URL:-https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz}"; \
+      curl -fsSL "$url" -o /tmp/s5cmd.tar.gz; \
+      tar -xzf /tmp/s5cmd.tar.gz -C /usr/local/bin/ s5cmd; \
+      rm -f /tmp/s5cmd.tar.gz; \
+    fi; \
+    rm -rf /opt/vendor
+
+# ── 4. Application directories with OpenShift-compatible permissions ──────────
+#    UID 1001 / GID 0 + g+rwX matches the restricted-v2 SCC pattern.
+RUN mkdir -p \
+        /opt/app-root/bin/s4/backend \
+        /opt/app-root/bin/s4/frontend \
+        /opt/app-root/src/data \
+        /var/lib/ceph/radosgw/db \
+        /var/lib/ceph/radosgw/db/rgw_posix_lmdbs \
+        /var/lib/ceph/radosgw/buckets \
+        /var/lib/ceph/radosgw/tmp \
+    && chown -R 1001:0 /opt/app-root /var/lib/ceph \
+    && chmod -R g+rwX  /opt/app-root /var/lib/ceph \
+    && chown -R 1001:0 /var/log /var/run \
+    && chmod -R g+rwX  /var/log /var/run
+
+# ── 5. Copy configuration files ───────────────────────────────────────────────
+COPY ceph.conf        /etc/ceph/ceph.conf
+COPY supervisord.conf /etc/supervisord.conf
+COPY entrypoint.sh    /usr/local/bin/entrypoint.sh
+
+RUN chown 1001:0 /etc/ceph/ceph.conf /etc/supervisord.conf \
+                 /usr/local/bin/entrypoint.sh \
+    && chmod g+rw /etc/ceph/ceph.conf /etc/supervisord.conf \
+    && chmod +x   /usr/local/bin/entrypoint.sh
+
+# ── 6. Copy built frontend + backend from builder (no npm at runtime) ─────────
+COPY --from=node-builder --chown=1001:0 \
+    /tmp/s4/backend/package*.json \
+    /opt/app-root/bin/s4/backend/
+
+COPY --from=node-builder --chown=1001:0 \
+    /tmp/s4/backend/dist \
+    /opt/app-root/bin/s4/backend/dist
+
+COPY --from=node-builder --chown=1001:0 \
+    /tmp/s4/backend/node_modules \
+    /opt/app-root/bin/s4/backend/node_modules
+
+COPY --from=node-builder --chown=1001:0 \
+    /tmp/s4/frontend/dist \
+    /opt/app-root/bin/s4/frontend/dist
+
+RUN chmod -R g+rwX /opt/app-root/bin/s4
+
+# ── 6b. MCP server + seed data + seeding script ───────────────────────────────
+COPY --from=node-builder --chown=1001:0 /tmp/mcp/node_modules /opt/app-root/bin/s4-mcp/node_modules
+COPY --chown=1001:0 mcp/package.json mcp/server.mjs /opt/app-root/bin/s4-mcp/
+COPY --chown=1001:0 seed/ /opt/seed/
+COPY --chown=1001:0 scripts/seed-buckets.sh /usr/local/bin/seed-buckets.sh
+RUN chmod +x /usr/local/bin/seed-buckets.sh \
+    && chmod -R g+rwX /opt/app-root/bin/s4-mcp /opt/seed
+
+# ── 8. Environment defaults ───────────────────────────────────────────────────
+# S3 backend (internal RGW)
+ENV AWS_S3_ENDPOINT=http://localhost:7480
+ENV AWS_ACCESS_KEY_ID=s4admin
+ENV AWS_SECRET_ACCESS_KEY=s4secret
+ENV AWS_DEFAULT_REGION=us-east-1
+
+# Node.js web server
+ENV PORT=5000
+ENV IP=0.0.0.0
+ENV NODE_ENV=production
+
+# UI authentication (empty = no auth required; set both to enable login)
+ENV UI_USERNAME=""
+ENV UI_PASSWORD=""
+ENV JWT_SECRET=""
+ENV JWT_EXPIRATION_HOURS=8
+ENV COOKIE_REQUIRE_HTTPS=true
+
+# Storage settings
+ENV LOCAL_STORAGE_PATHS=""
+ENV MAX_FILE_SIZE_GB=20
+ENV MAX_CONCURRENT_TRANSFERS=2
+
+# MCP server (streamable HTTP at /mcp) and default bucket/prefix for agent jobs
+ENV MCP_PORT=8000
+ENV MCP_READONLY=false
+ENV S3_BUCKET=agent-jobs
+ENV S3_PREFIX=jobs
+ENV SEED_DIR=/opt/seed
+ENV SEED_FORCE=false
+
+# ── 9. Volumes ────────────────────────────────────────────────────────────────
+#   /var/lib/ceph/radosgw   — Ceph RGW metadata, SQLite DB, bucket data
+#   /opt/app-root/src/data  — local filesystem storage (optional)
+VOLUME ["/var/lib/ceph/radosgw", "/opt/app-root/src/data"]
+
+USER 1001
+WORKDIR /opt/app-root/src
+
+# ── 10. Ports ─────────────────────────────────────────────────────────────────
+#   5000 — Web management UI
+#   7480 — S3-compatible API (Ceph RGW)
+#   8000 — MCP server (POST /mcp, GET /health)
+EXPOSE 5000 7480 8000
+
+HEALTHCHECK CMD (curl --noproxy localhost -o /dev/null -sS http://localhost:5000/api) || exit 1
+
+# ── 11. Start ─────────────────────────────────────────────────────────────────
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

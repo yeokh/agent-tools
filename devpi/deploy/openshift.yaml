@@ -1,0 +1,125 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: devpi-data
+  labels:
+    app: devpi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devpi
+  labels:
+    app: devpi
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: devpi
+  template:
+    metadata:
+      labels:
+        app: devpi
+    spec:
+      securityContext:
+        fsGroup: 0
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: devpi
+          # Replace with your built image, e.g. image-registry.openshift-image-registry.svc:5000/<ns>/devpi:latest
+          image: devpi:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3141
+          env:
+            - name: DEVPI_HOST
+              value: "0.0.0.0"
+            - name: DEVPI_PORT
+              value: "3141"
+            - name: DEVPI_SERVERDIR
+              value: /data
+            - name: DEVPI_SEED_DIR
+              value: /opt/devpi-seed
+            - name: IMPORT_DIR
+              value: /import
+            - name: IMPORT_POLL_SECONDS
+              value: "30"
+            # Must match the password used when the image was seeded (Containerfile ARG DEVPI_PASSWORD).
+            - name: DEVPI_PASSWORD
+              value: changeme
+          readinessProbe:
+            httpGet:
+              path: /+status
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /+status
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: import
+              mountPath: /import
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: devpi-data
+        - name: import
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devpi
+  labels:
+    app: devpi
+spec:
+  selector:
+    app: devpi
+  ports:
+    - name: http
+      port: 3141
+      targetPort: http
+---
+# Optional Route. For HTTP-only in-cluster use, omit this document.
+# pip: -i https://<route-host>/root/offline/+simple/
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: devpi
+  labels:
+    app: devpi
+spec:
+  to:
+    kind: Service
+    name: devpi
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

@@ -1,0 +1,336 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: s4
+  annotations:
+    openshift.io/display-name: "S4 Object Storage"
+    description: >-
+      S3-compatible object storage with a web UI (Ceph RGW POSIX backend).
+      No Ceph cluster is required. Uses SQLite — one replica only. Build the
+      image in a connected environment, push it to an internal registry, then
+      instantiate this template. The UI Route terminates TLS; set
+      COOKIE_REQUIRE_HTTPS to true when using that Route.
+    openshift.io/provider-display-name: "RH Workshop"
+    iconClass: icon-database
+    tags: "s4,s3,storage,ceph,workshop"
+  labels:
+    template: s4
+message: |-
+  S4 is deploying (1 replica, Recreate).
+
+  Web UI:
+    oc get route ${APP_NAME}-ui -o jsonpath='{.spec.host}'
+
+  S3 API:
+    oc get route ${APP_NAME}-s3 -o jsonpath='{.spec.host}'
+    export AWS_ENDPOINT_URL=https://$(oc get route ${APP_NAME}-s3 -o jsonpath='{.spec.host}')
+
+  MCP server (streamable HTTP):
+    https://$(oc get route ${APP_NAME}-mcp -o jsonpath='{.spec.host}')/mcp
+
+  S3 and UI credentials are in secret ${APP_NAME}-secret.
+objects:
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: ${APP_NAME}-secret
+      labels:
+        app: ${APP_NAME}
+    type: Opaque
+    stringData:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      UI_USERNAME: ${UI_USERNAME}
+      UI_PASSWORD: ${UI_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: ${APP_NAME}-data
+      labels:
+        app: ${APP_NAME}
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: ${STORAGE_SIZE}
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      replicas: 1
+      strategy:
+        type: Recreate
+      selector:
+        matchLabels:
+          app: ${APP_NAME}
+      template:
+        metadata:
+          labels:
+            app: ${APP_NAME}
+        spec:
+          securityContext:
+            fsGroup: 0
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: s4
+              image: ${IMAGE_NAME}
+              imagePullPolicy: ${IMAGE_PULL_POLICY}
+              ports:
+                - name: web-ui
+                  containerPort: 5000
+                  protocol: TCP
+                - name: s3-api
+                  containerPort: 7480
+                  protocol: TCP
+                - name: mcp
+                  containerPort: 8000
+                  protocol: TCP
+              env:
+                - name: AWS_S3_ENDPOINT
+                  value: "http://localhost:7480"
+                - name: AWS_DEFAULT_REGION
+                  value: ${AWS_DEFAULT_REGION}
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: UI_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: UI_USERNAME
+                      optional: true
+                - name: UI_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: UI_PASSWORD
+                      optional: true
+                - name: JWT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: JWT_SECRET
+                      optional: true
+                - name: PORT
+                  value: "5000"
+                - name: IP
+                  value: "0.0.0.0"
+                - name: JWT_EXPIRATION_HOURS
+                  value: ${JWT_EXPIRATION_HOURS}
+                - name: COOKIE_REQUIRE_HTTPS
+                  value: ${COOKIE_REQUIRE_HTTPS}
+                - name: LOCAL_STORAGE_PATHS
+                  value: ${LOCAL_STORAGE_PATHS}
+                - name: MAX_FILE_SIZE_GB
+                  value: ${MAX_FILE_SIZE_GB}
+                - name: MAX_CONCURRENT_TRANSFERS
+                  value: ${MAX_CONCURRENT_TRANSFERS}
+                - name: NODE_ENV
+                  value: "production"
+              volumeMounts:
+                - name: data
+                  mountPath: /var/lib/ceph/radosgw
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  cpu: "2"
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              readinessProbe:
+                httpGet:
+                  path: /api
+                  port: web-ui
+                initialDelaySeconds: 20
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 6
+              livenessProbe:
+                httpGet:
+                  path: /api
+                  port: web-ui
+                initialDelaySeconds: 60
+                periodSeconds: 30
+                timeoutSeconds: 10
+                failureThreshold: 3
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: ${APP_NAME}-data
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      selector:
+        app: ${APP_NAME}
+      ports:
+        - name: web-ui
+          port: 5000
+          targetPort: web-ui
+          protocol: TCP
+        - name: s3-api
+          port: 7480
+          targetPort: s3-api
+          protocol: TCP
+        - name: mcp
+          port: 8000
+          targetPort: mcp
+          protocol: TCP
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${APP_NAME}-ui
+      labels:
+        app: ${APP_NAME}
+    spec:
+      to:
+        kind: Service
+        name: ${APP_NAME}
+        weight: 100
+      port:
+        targetPort: web-ui
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${APP_NAME}-s3
+      labels:
+        app: ${APP_NAME}
+    spec:
+      to:
+        kind: Service
+        name: ${APP_NAME}
+        weight: 100
+      port:
+        targetPort: s3-api
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${APP_NAME}-mcp
+      labels:
+        app: ${APP_NAME}
+    spec:
+      to:
+        kind: Service
+        name: ${APP_NAME}
+        weight: 100
+      port:
+        targetPort: mcp
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
+
+parameters:
+  - name: APP_NAME
+    displayName: Application name
+    description: Name used as the prefix for all created resources.
+    value: s4
+    required: true
+
+  - name: IMAGE_NAME
+    displayName: Container image
+    description: Full pullspec of the image in your internal registry.
+    value: image-registry.openshift-image-registry.svc:5000/openshift/s4:latest
+    required: true
+
+  - name: IMAGE_PULL_POLICY
+    displayName: Image pull policy
+    description: Use IfNotPresent when the image is already in the internal registry.
+    value: IfNotPresent
+    required: true
+
+  - name: STORAGE_SIZE
+    displayName: Data volume size
+    description: PVC size for bucket data and RGW metadata.
+    value: 10Gi
+    required: true
+
+  - name: AWS_ACCESS_KEY_ID
+    displayName: S3 access key ID
+    value: s4admin
+    required: true
+
+  - name: AWS_SECRET_ACCESS_KEY
+    displayName: S3 secret access key
+    description: Generated if you do not set a value.
+    from: "[a-zA-Z0-9]{24}"
+    generate: expression
+    required: true
+
+  - name: AWS_DEFAULT_REGION
+    displayName: S3 region
+    value: us-east-1
+    required: true
+
+  - name: UI_USERNAME
+    displayName: Web UI username
+    description: Leave empty to disable UI login.
+
+  - name: UI_PASSWORD
+    displayName: Web UI password
+    description: Leave empty to disable UI login.
+
+  - name: JWT_SECRET
+    displayName: JWT signing secret
+    description: Generated if you do not set a value. Auto-generated by the app if empty.
+    from: "[a-zA-Z0-9]{32}"
+    generate: expression
+
+  - name: COOKIE_REQUIRE_HTTPS
+    displayName: Require HTTPS cookies
+    description: Set true when using the TLS Route.
+    value: "true"
+    required: true
+
+  - name: JWT_EXPIRATION_HOURS
+    displayName: JWT lifetime (hours)
+    value: "8"
+    required: true
+
+  - name: LOCAL_STORAGE_PATHS
+    displayName: Local storage paths
+    description: >-
+      Comma-separated container paths for the UI file browser (must be mounted).
+      Leave it blank unless you want that extra browse-a-PVC-and-upload-into-a-bucket workflow.
+
+  - name: MAX_FILE_SIZE_GB
+    displayName: Max upload size (GB)
+    value: "20"
+    required: true
+
+  - name: MAX_CONCURRENT_TRANSFERS
+    displayName: Max concurrent transfers
+    value: "2"
+    required: true

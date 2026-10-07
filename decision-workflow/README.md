@@ -24,11 +24,22 @@ Online Playground:
 https://jevtypesafeai.com/#playground
 
 References:
-https://github.com/jaredpalmer/kev
 https://unsloth.ai/docs/models/decision-laya
 https://pydantic.dev/docs/ai/models/decision/
-https://github.com/NandhaKishorM/laya
-https://github.com/urchade/GLiNER
+https://typesafe.ai/blog/introducing-system-one-models-and-jev
+
+Jev is a "System One" decision-making AI model created by TypeSafe AI that outputs typed probabilities instead of generating natural language text.  Unlike traditional LLMs that generate text token-by-token, Jev evaluates unstructured inputs against predetermined choices, scores, or yes/no parameters.
+
+vLLM's Decision models (part of the vLLM Semantic Router) are open-weight large language models designed to execute structured decision-making tasks and intelligent request routing in a single forward pass without generating text.
+
+https://huggingface.co/spaces/vllm-sr/decision-studio
+https://github.com/vllm-project/semantic-router
+https://vllm-sr.ai/blog/decision-models/
+
+vLLM semantic-router use cases were originally meant for routing request to the right model (https://vllm-sr.ai/docs/intro).
+However, the business/application users are more concerns about the speed, accuracy and cost of making decisions in application workflows. This seems to drive the next step for native Decision integration in vLLM Semantic Router. 
+
+We want vLLM-SR to become a runtime for decision models, with support for an Open Decision API that brings model execution and application decisions together.
 
 
 ============================

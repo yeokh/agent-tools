@@ -1,0 +1,74 @@
+# syntax=docker/dockerfile:1
+# Seed a single-index devpi-server with Linux x86_64 packages, then run it.
+
+FROM registry.access.redhat.com/ubi9/python-312-minimal AS seed
+
+ARG PYTHON_VERSIONS=""
+ARG DEVPI_PASSWORD=changeme
+ARG PIP_INDEX_URL=""
+ARG PIP_TRUSTED_HOST=""
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    DEVPI_PASSWORD=${DEVPI_PASSWORD} \
+    DEVPI_SERVERDIR=/data \
+    PYTHON_VERSIONS=${PYTHON_VERSIONS} \
+    PIP_INDEX_URL=${PIP_INDEX_URL} \
+    PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
+
+USER 0
+
+RUN pip install --no-cache-dir \
+    "pip>=24" \
+    setuptools \
+    wheel \
+    packaging \
+    tomli \
+    devpi-server \
+    devpi-client
+
+COPY scripts/ /opt/scripts/
+COPY requirements/ /opt/requirements/
+COPY vendor/ /opt/vendor/
+
+RUN chmod +x /opt/scripts/*.sh /opt/scripts/*.py \
+    && mkdir -p /data /packages \
+    && /opt/scripts/seed.sh
+
+FROM registry.access.redhat.com/ubi9/python-312-minimal
+
+ARG DEVPI_PASSWORD=changeme
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    DEVPI_PASSWORD=${DEVPI_PASSWORD} \
+    DEVPI_SERVERDIR=/data \
+    DEVPI_SEED_DIR=/opt/devpi-seed \
+    DEVPI_HOST=0.0.0.0 \
+    DEVPI_PORT=3141 \
+    IMPORT_DIR=/import \
+    IMPORT_POLL_SECONDS=30
+
+USER 0
+
+RUN pip install --no-cache-dir \
+        "pip>=24" \
+        devpi-server \
+        devpi-client
+
+COPY --from=seed /data /opt/devpi-seed
+COPY scripts/entrypoint.sh scripts/import-wheels.sh scripts/wait_devpi.py /opt/scripts/
+
+RUN chmod +x /opt/scripts/entrypoint.sh /opt/scripts/import-wheels.sh /opt/scripts/wait_devpi.py \
+    && mkdir -p /data /import \
+    && cp -a /opt/devpi-seed/. /data/ \
+    && chown -R 1001:0 /data /import /opt/devpi-seed /opt/scripts \
+    && chmod -R g+rwX /data /import \
+    && chmod -R a+rX /opt/devpi-seed /opt/scripts
+
+USER 1001
+EXPOSE 3141
+VOLUME ["/data", "/import"]
+ENTRYPOINT ["/opt/scripts/entrypoint.sh"]

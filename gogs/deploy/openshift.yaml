@@ -1,0 +1,152 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gogs-data
+  labels:
+    app: gogs
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gogs-secret
+  labels:
+    app: gogs
+type: Opaque
+stringData:
+  GOGS_ADMIN_USER: "gogs"
+  GOGS_ADMIN_PASSWORD: ""
+  GOGS_ADMIN_EMAIL: "gogs@localhost"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gogs
+  labels:
+    app: gogs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gogs
+  template:
+    metadata:
+      labels:
+        app: gogs
+    spec:
+      securityContext:
+        fsGroup: 0
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gogs
+          # Replace with your built image, e.g. image-registry.openshift-image-registry.svc:5000/<ns>/gogs:latest
+          image: gogs:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+            - name: ssh
+              containerPort: 2222
+          env:
+            - name: GOGS_HTTP_PORT
+              value: "3000"
+            - name: GOGS_SSH_PORT
+              value: "2222"
+            - name: GOGS_DOMAIN
+              value: "localhost"
+            - name: GOGS_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: gogs-secret
+                  key: GOGS_ADMIN_USER
+                  optional: true
+            - name: GOGS_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gogs-secret
+                  key: GOGS_ADMIN_PASSWORD
+                  optional: true
+            - name: GOGS_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: gogs-secret
+                  key: GOGS_ADMIN_EMAIL
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: gogs-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gogs
+  labels:
+    app: gogs
+spec:
+  selector:
+    app: gogs
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+    - name: ssh
+      port: 2222
+      targetPort: ssh
+---
+# Optional Route. For HTTP-only in-cluster use, omit this document.
+# Set GOGS_DOMAIN to the Route host after apply.
+# OpenShift Routes do not carry SSH. For git-over-SSH, expose Service port 2222
+# as NodePort or LoadBalancer.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gogs-http
+  labels:
+    app: gogs
+spec:
+  to:
+    kind: Service
+    name: gogs
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

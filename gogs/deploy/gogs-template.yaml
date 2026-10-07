@@ -1,0 +1,228 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: gogs
+  annotations:
+    openshift.io/display-name: "Gogs Git Server"
+    description: >-
+      Self-hosted Git server with web UI, HTTP clone, and a built-in SSH
+      server. Uses SQLite — one replica only. Build the image in a connected
+      environment, push it to an internal registry, then instantiate this
+      template. After the Route is ready, set GOGS_DOMAIN to the Route host
+      so clone URLs are correct.
+    openshift.io/provider-display-name: "RH Workshop"
+    iconClass: icon-git
+    tags: "gogs,git,scm,workshop"
+  labels:
+    template: gogs
+message: |-
+  Gogs is deploying (1 replica, Recreate).
+
+  Route hostname:
+    oc get route ${APP_NAME}-http -o jsonpath='{.spec.host}'
+
+  Point clone URLs at that host:
+    oc set env deployment/${APP_NAME} GOGS_DOMAIN=$(oc get route ${APP_NAME}-http -o jsonpath='{.spec.host}')
+
+  Admin credentials are in secret ${APP_NAME}-secret.
+
+  OpenShift Routes do not carry SSH. For git-over-SSH, expose Service port 2222
+  as NodePort or LoadBalancer.
+objects:
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: ${APP_NAME}-secret
+      labels:
+        app: ${APP_NAME}
+    type: Opaque
+    stringData:
+      GOGS_ADMIN_USER: ${GOGS_ADMIN_USER}
+      GOGS_ADMIN_PASSWORD: ${GOGS_ADMIN_PASSWORD}
+      GOGS_ADMIN_EMAIL: ${GOGS_ADMIN_EMAIL}
+
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: ${APP_NAME}-data
+      labels:
+        app: ${APP_NAME}
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: ${STORAGE_SIZE}
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      replicas: 1
+      strategy:
+        type: Recreate
+      selector:
+        matchLabels:
+          app: ${APP_NAME}
+      template:
+        metadata:
+          labels:
+            app: ${APP_NAME}
+        spec:
+          securityContext:
+            fsGroup: 0
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: gogs
+              image: ${IMAGE_NAME}
+              imagePullPolicy: ${IMAGE_PULL_POLICY}
+              ports:
+                - name: http
+                  containerPort: 3000
+                  protocol: TCP
+                - name: ssh
+                  containerPort: 2222
+                  protocol: TCP
+              env:
+                - name: GOGS_HTTP_PORT
+                  value: "3000"
+                - name: GOGS_SSH_PORT
+                  value: "2222"
+                - name: GOGS_DOMAIN
+                  value: ${GOGS_DOMAIN}
+                - name: GOGS_ADMIN_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: GOGS_ADMIN_USER
+                - name: GOGS_ADMIN_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: GOGS_ADMIN_PASSWORD
+                - name: GOGS_ADMIN_EMAIL
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: GOGS_ADMIN_EMAIL
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              readinessProbe:
+                httpGet:
+                  path: /healthcheck
+                  port: http
+                initialDelaySeconds: 15
+                periodSeconds: 10
+                failureThreshold: 6
+              livenessProbe:
+                httpGet:
+                  path: /healthcheck
+                  port: http
+                initialDelaySeconds: 30
+                periodSeconds: 30
+                failureThreshold: 3
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: ${APP_NAME}-data
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      selector:
+        app: ${APP_NAME}
+      ports:
+        - name: http
+          port: 3000
+          targetPort: http
+          protocol: TCP
+        - name: ssh
+          port: 2222
+          targetPort: ssh
+          protocol: TCP
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${APP_NAME}-http
+      labels:
+        app: ${APP_NAME}
+    spec:
+      to:
+        kind: Service
+        name: ${APP_NAME}
+        weight: 100
+      port:
+        targetPort: http
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
+
+parameters:
+  - name: APP_NAME
+    displayName: Application name
+    description: Name used as the prefix for all created resources.
+    value: gogs
+    required: true
+
+  - name: IMAGE_NAME
+    displayName: Container image
+    description: Full pullspec of the image in your internal registry.
+    value: image-registry.openshift-image-registry.svc:5000/openshift/gogs:latest
+    required: true
+
+  - name: IMAGE_PULL_POLICY
+    displayName: Image pull policy
+    description: Use IfNotPresent when the image is already in the internal registry.
+    value: IfNotPresent
+    required: true
+
+  - name: STORAGE_SIZE
+    displayName: Data volume size
+    description: PVC size for repositories, SQLite, and SSH keys.
+    value: 20Gi
+    required: true
+
+  - name: GOGS_DOMAIN
+    displayName: External hostname
+    description: Hostname used in clone URLs. Set this to the Route host after instantiate if you leave the default.
+    value: localhost
+    required: true
+
+  - name: GOGS_ADMIN_USER
+    displayName: Admin username
+    value: gogs
+    required: true
+
+  - name: GOGS_ADMIN_PASSWORD
+    displayName: Admin password
+    description: Auto-provisions the admin user on first start. Generated if you do not set a value.
+    from: "[a-zA-Z0-9]{16}"
+    generate: expression
+    required: true
+
+  - name: GOGS_ADMIN_EMAIL
+    displayName: Admin email
+    value: gogs@localhost
+    required: true

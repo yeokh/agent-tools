@@ -1,0 +1,3 @@
+# Sample pip requirements for image-build seeding.
+# Combined with any other *.txt / *.in / pyproject.toml under this directory.
+six==1.17.0

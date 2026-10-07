@@ -1,0 +1,100 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Gogs Self-hosted Git Server on Red Hat UBI
+#
+# A single-container Git hosting server backed by SQLite.
+# OpenShift DevSpaces / restricted-v2 SCC compatible (runs as arbitrary UID).
+#
+# Build host needs UBI repos. GitHub is not required when vendor/gogs.tar.gz
+# is present (./scripts/fetch-vendor.sh). Runtime is offline.
+#
+#   podman build -t gogs-server:latest .
+#   podman build --build-arg GOGS_VERSION=0.14.3 -t gogs-server:latest .
+#   ./scripts/fetch-vendor.sh && podman build -t gogs-server:latest .
+#
+#   podman run --rm -p 3000:3000 -p 2222:2222 -v gogs-data:/data gogs-server:latest
+# ─────────────────────────────────────────────────────────────────────────────
+
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest
+
+USER root
+
+ARG GOGS_VERSION=0.14.3
+ARG TARGETARCH=amd64
+ARG GOGS_TARBALL_URL=""
+
+# ── 1. System dependencies ────────────────────────────────────────────────────
+RUN microdnf install -y \
+        bash \
+        ca-certificates \
+        curl \
+        findutils \
+        git \
+        openssh-clients \
+        shadow-utils \
+        tar \
+        gzip \
+        tzdata \
+    && microdnf clean all
+
+# ── 2. Install gogs (vendor tarball if present, otherwise download) ───────────
+COPY vendor/ /opt/vendor/
+
+RUN mkdir -p /app \
+    && if [ -f /opt/vendor/gogs.tar.gz ]; then \
+         tar -xzf /opt/vendor/gogs.tar.gz -C /app/; \
+       else \
+         url="${GOGS_TARBALL_URL:-https://github.com/gogs/gogs/releases/download/v${GOGS_VERSION}/gogs_v${GOGS_VERSION}_linux_${TARGETARCH}.tar.gz}"; \
+         curl -fsSL "$url" -o /tmp/gogs.tar.gz \
+         && tar -xzf /tmp/gogs.tar.gz -C /app/ \
+         && rm /tmp/gogs.tar.gz; \
+       fi \
+    && rm -rf /opt/vendor
+
+# ── 3. Non-root user — uid 1000 / gid 0 for OpenShift restricted-v2 SCC ───────
+#    g+rwX on all dirs allows OpenShift's arbitrary injected UID (which lands in
+#    group 0) to write at runtime regardless of actual UID value.
+#    /etc/passwd is made group-writable so the entrypoint can register the
+#    injected UID for Go's os/user lookups (standard OpenShift pattern).
+RUN useradd -m -u 1000 -g 0 -s /bin/bash git \
+    && mkdir -p /data/gogs/data /data/gogs/conf /data/gogs/log \
+                /data/git/repositories /data/ssh \
+    && chown -R 1000:0 /app/gogs /data /home/git \
+    && chmod -R g+rwX  /app/gogs /data /home/git \
+    && chmod g+rw /etc/passwd /etc/group
+
+# ── 4. Entrypoint ─────────────────────────────────────────────────────────────
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# ── 5. Environment defaults ───────────────────────────────────────────────────
+ENV HOME=/home/git
+ENV GOGS_CUSTOM=/data/gogs
+ENV TERM=xterm-256color
+
+# Server settings
+ENV GOGS_VERSION=${GOGS_VERSION}
+ENV GOGS_HTTP_PORT=3000
+ENV GOGS_SSH_PORT=2222
+ENV GOGS_DOMAIN=localhost
+
+# Admin credentials for first-run auto-provisioning (change via Secret)
+ENV GOGS_ADMIN_USER=gogs
+ENV GOGS_ADMIN_PASSWORD=""
+ENV GOGS_ADMIN_EMAIL=gogs@localhost
+
+# ── 6. Volumes ────────────────────────────────────────────────────────────────
+#   /data      — all persistent state: repositories, SQLite DB, config, logs
+VOLUME ["/data"]
+
+USER 1000
+WORKDIR /app/gogs
+
+# ── 7. Ports ──────────────────────────────────────────────────────────────────
+#   3000 — Gogs web UI / HTTP API
+#   2222 — Gogs built-in SSH server (no system sshd required)
+EXPOSE 3000 2222
+
+HEALTHCHECK CMD (curl --noproxy localhost -o /dev/null -sS http://localhost:3000/healthcheck) || exit 1
+
+# ── 8. Start ──────────────────────────────────────────────────────────────────
+CMD ["/usr/local/bin/entrypoint.sh"]

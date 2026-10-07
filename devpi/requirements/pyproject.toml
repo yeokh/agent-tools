@@ -1,0 +1,9 @@
+# Sample pyproject.toml for image-build seeding.
+# project.dependencies, optional-dependencies, and requires-python are collected.
+[project]
+name = "devpi-seed-example"
+version = "0.0.1"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "idna==3.10",
+]

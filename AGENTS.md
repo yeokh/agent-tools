@@ -9,7 +9,7 @@ Date: Sep-2026
 
 ## Project context
 
-This is a tools project repository root containing mulitple sub-projects of portable containerized tools.
+This is an agent tools project repository root containing mulitple sub-projects of portable containerized tools.
 
 ## Git hygiene
 - Never stage or commit secrets: API keys, tokens, passwords, private keys, `.env`, credential JSON, or similar.
