@@ -262,7 +262,7 @@ parameters:
   - name: IMAGE_NAME
     displayName: Container image
     description: Full pullspec of the image in your internal registry.
-    value: image-registry.openshift-image-registry.svc:5000/openshift/s4:latest
+    value: quay.io/kenghua_yeo/s4-mcp:latest
     required: true
 
   - name: IMAGE_PULL_POLICY

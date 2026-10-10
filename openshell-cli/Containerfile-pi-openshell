@@ -1,0 +1,5 @@
+# pi-ttyd plus iproute and util-linux (nsenter), which the OpenShell supervisor needs for sandbox networking.
+FROM quay.io/kenghua_yeo/pi-ttyd:v1
+USER root
+RUN microdnf install -y iproute util-linux && microdnf clean all
+USER 1001

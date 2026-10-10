@@ -64,8 +64,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: s4
-          # Replace with your built image, e.g. image-registry.openshift-image-registry.svc:5000/<ns>/s4:latest
-          image: s4:latest
+          image: quay.io/kenghua_yeo/s4-mcp:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: web-ui

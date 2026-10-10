@@ -1,0 +1,18 @@
+# Plain agent-sandbox (no OpenShell). Requires the agent-sandbox controller.
+# Secret: oc create secret generic agent-keys --from-literal=ANTHROPIC_API_KEY=...
+apiVersion: agents.x-k8s.io/v1beta1
+kind: Sandbox
+metadata:
+  name: pi1
+spec:
+  service: true
+  shutdownPolicy: Retain
+  podTemplate:
+    spec:
+      containers:
+      - name: pi
+        image: quay.io/kenghua_yeo/pi-ttyd:v1
+        ports:
+        - {containerPort: 7681, name: ttyd}
+        envFrom:
+        - secretRef: {name: agent-keys}

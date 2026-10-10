@@ -1,0 +1,21 @@
+# Filesystem policy for goose/pi images. The built-in default does not allow
+# reading /opt, where the pi image installs node and pi. Network egress rules
+# (LLM endpoint) are not set here yet; schema not verified.
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only:
+  - /usr
+  - /lib
+  - /proc
+  - /dev/urandom
+  - /app
+  - /etc
+  - /var/log
+  - /opt
+  read_write:
+  - /tmp
+  - /dev/null
+  - /opt/app-root/.pi
+landlock:
+  compatibility: best_effort

@@ -8,7 +8,7 @@ A single-container S3-compatible object storage server built on [S4](https://git
 - **Standalone use** — works with plain `podman run`
 - **Full S3 API compatibility** — works with `aws` CLI, `boto3`, `s5cmd`, and any S3-compatible client
 
-quay.io/rh-aiservices-bu/s4 
+quay.io/kenghua_yeo/s4-mcp:latest
 
 It combines **Ceph RADOS Gateway (RGW)** with a POSIX filesystem backend and a **React/Node.js management UI**, all in one container.
 
@@ -18,16 +18,16 @@ It combines **Ceph RADOS Gateway (RGW)** with a POSIX filesystem backend and a *
 
 ### Build
 
-podman image search quay.io/rh-aiservices-bu/s4 
+podman image search quay.io/kenghua_yeo/s4-mcp 
 
 The **build host** needs UBI repos. GitHub, npm, PyPI, and the Ceph Reef yum repo are only needed for files not already in `vendor/`. Runtime does not contact the network.
 
 ```bash
 # Standard build — fetches s4 source, npm packages, s5cmd, supervisor, ceph-radosgw:
-podman build -t s4-server:latest .
+podman build -t quay.io/kenghua_yeo/s4-mcp:latest .
 
 # Pin a specific s4 release:
-podman build --build-arg S4_VERSION=0.3.2 -t s4-server:latest .
+podman build --build-arg S4_VERSION=0.3.2 -t quay.io/kenghua_yeo/s4-mcp:latest .
 ```
 
 ### Disconnected / Air-gapped Build
@@ -41,7 +41,7 @@ On a connected machine, populate `vendor/` (same pattern as `devpi/vendor/`):
 That writes `s4-src.tar.gz`, `s5cmd.tar.gz`, `ceph-release.asc`, `pip/*.whl`, and `npm-cache.tar.gz` (if `npm` is on the host). Copy the tree to the disconnected build host. No Containerfile edits:
 
 ```bash
-podman build -t s4-server:latest .
+podman build -t quay.io/kenghua_yeo/s4-mcp:latest .
 ```
 
 `ceph-radosgw` still comes from yum. Mirror Reef for el9 and point the build at it:
@@ -52,7 +52,7 @@ podman build \
   --build-arg NPM_REGISTRY=https://npm.example.com \
   --build-arg PIP_INDEX_URL=https://pypi.example.com/simple \
   --build-arg PIP_TRUSTED_HOST=pypi.example.com \
-  -t s4-server:latest .
+  -t quay.io/kenghua_yeo/s4-mcp:latest .
 ```
 
 ### Run Standalone
@@ -61,7 +61,12 @@ podman build \
 # Default credentials (s4admin / s4secret), no UI auth:
 podman run --rm -p 5000:5000 -p 7480:7480 -p 8000:8000 \
   -v s4-data:/var/lib/ceph/radosgw \
-  s4-server:latest
+  quay.io/kenghua_yeo/s4-mcp:latest
+
+# Default credentials
+| Access Key (`AWS_ACCESS_KEY_ID`) | `s4admin` |
+| Secret Key (`AWS_SECRET_ACCESS_KEY`) | `s4secret` |
+
 
 # Custom credentials + UI authentication:
 podman run --rm -p 5000:5000 -p 7480:7480 -p 8000:8000 \
@@ -71,7 +76,7 @@ podman run --rm -p 5000:5000 -p 7480:7480 -p 8000:8000 \
   -e UI_PASSWORD=changeme \
   -e COOKIE_REQUIRE_HTTPS=false \
   -v s4-data:/var/lib/ceph/radosgw \
-  s4-server:latest
+  quay.io/kenghua_yeo/s4-mcp:latest
 ```
 
 ### Default credentials
@@ -137,7 +142,7 @@ The sample jobs ship in this repo under `seed/` and are baked into the image —
 ```bash
 ./scripts/stage-seed.sh [SRC_JOBS_DIR] [AGENTS_MD]
 # -> seed/agent-jobs/jobs/<job-id>/{agent,input}/   + seed/agent-jobs/shared/
-podman build -t s4-server:latest .
+podman build -t quay.io/kenghua_yeo/s4-mcp:latest .
 ```
 
 Override the seed at run time with `-v ./my-seed:/opt/seed:ro`. Set `-e MCP_READONLY=true` if
@@ -156,13 +161,13 @@ podman exec s4 curl -s -H 'Content-Type: application/json' \
 Expected: 15 jobs (e.g. `log-analysis`, `analyse-titanic-csv`) under `s3://agent-jobs/jobs/<job-id>/{agent,input}/`.
 
 To register the server with an AI agent/client, give it the prompt in
-[`AGENT-INSTALL-MCP.md`](AGENT-INSTALL-MCP.md).
+[`skills/s4-mcp-client-setup/SKILL.md`](skills/s4-mcp-client-setup/SKILL.md) (run on the client machine).
 
 Run an agent job against it (results go to `jobs/<job-id>/output/`; read back with
 `list_objects` / `get_object`):
 
 ```bash
-podman run -d --name s4 -p 7480:7480 -p 8000:8000 s4-server:latest
+podman run -d --name s4 -p 7480:7480 -p 8000:8000 quay.io/kenghua_yeo/s4-mcp:latest
 S3_BUCKET=agent-jobs JOB_ID=log-analysis AWS_ENDPOINT_URL=http://localhost:7480 \
 AWS_ACCESS_KEY_ID=s4admin AWS_SECRET_ACCESS_KEY=s4secret python -m pydantic_agent
 ```
@@ -230,14 +235,14 @@ Then instantiate from the catalog, or:
 
 ```bash
 oc new-app --template=s4 \
-  -p IMAGE_NAME=image-registry.openshift-image-registry.svc:5000/<ns>/s4:latest
+  -p IMAGE_NAME=quay.io/kenghua_yeo/s4-mcp:latest
 ```
 
 Process without adding to the catalog:
 
 ```bash
 oc new-app -f deploy/s4-template.yaml \
-  -p IMAGE_NAME=image-registry.openshift-image-registry.svc:5000/<ns>/s4:latest
+  -p IMAGE_NAME=quay.io/kenghua_yeo/s4-mcp:latest
 ```
 
 ```bash
@@ -286,7 +291,7 @@ Or register `deploy/devfile.yaml` in the DevSpaces dashboard.
 ## Directory Structure
 
 ```
-s4/
+s4-mcp/
 ├── Containerfile              # Multi-stage build: ubi9/nodejs-20
 ├── entrypoint.sh              # Startup script (first-run user creation → supervisord)
 ├── ceph.conf                  # Ceph RGW configuration (POSIX filter + dbstore backend)

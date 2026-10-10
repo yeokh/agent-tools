@@ -1,0 +1,28 @@
+# OGO OpenShellGateway - self-signed TLS, passthrough Route, mTLS (no Envoy).
+# Replace the hostname with your cluster's apps domain.
+apiVersion: gateway.ogo.aknochow.io/v1alpha1
+kind: OpenShellGateway
+metadata:
+  name: openshell
+spec:
+  namespace: ogo
+  replicas: 1
+  database:
+    secretName: ogo-pg
+  sandbox:
+    defaultImage: ghcr.io/nvidia/openshell-community/sandboxes/base:latest
+    workspaceStorageSize: "2Gi"
+  tls:
+    enabled: true
+  route:
+    hostname: openshell.apps.CLUSTER.example.com
+    gatewayAPI:
+      enabled: false
+  auth:
+    openshift:
+      enabled: true          # auth bridge; mTLS alone is rejected by the gateway
+      userGroup: openshell-users
+      adminGroup: openshell-admins
+  logLevel: info
+  networkPolicy:
+    enabled: false

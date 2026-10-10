@@ -25,7 +25,7 @@ metadata:
 components:
   - name: s4
     container:
-      image: quay.io/<your-org>/s4-server:latest
+      image: quay.io/kenghua_yeo/s4-mcp:latest
       memoryLimit: 2Gi
       memoryRequest: 512Mi
       cpuLimit: "2"
