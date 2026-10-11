@@ -1,6 +1,8 @@
 # References 
 https://devpi.net/docs/devpi/devpi/stable/+d/quickstart-pypimirror.html#
 
+devpi is a self-hosted, PyPI-compatible private package server and caching proxy.
+
 # Seeded devpi (Podman + OpenShift)
 
 A single-index [devpi-server](https://github.com/devpi/devpi) image. Packages from `requirements/` and `vendor/` are downloaded at **image build** and stored in the server data dir. At runtime the index stays usable offline. Missing names can still be fetched from PyPI **if** the cluster can reach the internet. Extra wheels can be dropped on `/import`.
