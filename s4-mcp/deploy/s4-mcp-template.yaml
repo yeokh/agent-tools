@@ -76,7 +76,6 @@ objects:
             app: ${APP_NAME}
         spec:
           securityContext:
-            fsGroup: 0
             runAsNonRoot: true
             seccompProfile:
               type: RuntimeDefault
