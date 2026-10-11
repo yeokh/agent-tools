@@ -12,6 +12,8 @@ oc login ...                 # cluster-admin
 `setup.sh` was assembled from the individually tested steps below; run it
 end to end yourself and report any failures.
 
+See also `../agent-sandbox` for the simpler Agent Sandbox-only setup (no OpenShell).
+
 ## References
 - NVIDIA OpenShift guide: https://docs.nvidia.com/openshell/dev/kubernetes/openshift
 - OGO quickstart: https://github.com/aknochow/ogo/blob/main/docs/guides/quickstart.md

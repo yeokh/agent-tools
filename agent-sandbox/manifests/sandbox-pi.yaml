@@ -1,0 +1,35 @@
+# Standalone sandbox with a persistent /workspace (PVC) and stable identity.
+# operatingMode: Suspended releases the pod but keeps the PVC; Running resumes.
+apiVersion: agents.x-k8s.io/v1beta1
+kind: Sandbox
+metadata:
+  name: pi-dev
+spec:
+  operatingMode: Running
+  shutdownPolicy: Retain
+  service: true
+  volumeClaimTemplates:
+  - metadata: {name: workspace}
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources: {requests: {storage: 5Gi}}
+  podTemplate:
+    spec:
+      # runtimeClassName: kata          # placeholder: VM isolation (see template-pi.yaml)
+      automountServiceAccountToken: false
+      containers:
+      - name: pi
+        image: quay.io/kenghua_yeo/pi-ttyd:v1
+        workingDir: /workspace
+        ports:
+        - {containerPort: 7681, name: ttyd}
+        envFrom:
+        - secretRef: {name: agent-keys}
+        resources:
+          requests: {cpu: 250m, memory: 512Mi}
+          limits: {cpu: "2", memory: 2Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+        volumeMounts:
+        - {name: workspace, mountPath: /workspace}
