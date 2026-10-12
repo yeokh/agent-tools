@@ -1,0 +1,70 @@
+schemaVersion: 2.2.0
+metadata:
+  name: opencode-web
+  displayName: OpenCode Web
+  description: >-
+    OpenCode web UI workspace. Starts `opencode web` on port 4096 and exposes
+    it as an endpoint; sign in with OPENCODE_SERVER_USERNAME / OPENCODE_SERVER_PASSWORD.
+  tags:
+    - ai
+    - coding-agent
+    - opencode
+    - web
+
+attributes:
+  controller.devfile.io/storage-type: per-workspace
+
+components:
+  - name: opencode
+    container:
+      image: quay.io/kenghua_yeo/opencode-web:latest
+      # Dev Spaces otherwise replaces the entrypoint with `tail -f /dev/null`.
+      command:
+        - /usr/local/bin/entrypoint.sh
+      memoryRequest: 512Mi
+      memoryLimit: 2Gi
+      cpuRequest: 250m
+      cpuLimit: "1"
+      mountSources: false
+      endpoints:
+        - name: opencode-web
+          targetPort: 4096
+          exposure: public
+          protocol: https
+          secure: false
+      env:
+        - name: OPENCODE_SERVER_USERNAME
+          value: opencode
+        - name: OPENCODE_SERVER_PASSWORD
+          value: ""
+        - name: OPENCODE_PORT
+          value: "4096"
+        - name: OPENCODE_MODEL
+          value: ""
+        - name: ANTHROPIC_API_KEY
+          value: ""
+        - name: OPENAI_API_KEY
+          value: ""
+        - name: OPENROUTER_API_KEY
+          value: ""
+        - name: GEMINI_API_KEY
+          value: ""
+      volumeMounts:
+        - name: opencode-config
+          path: /home/opencode/.config/opencode
+        - name: opencode-share
+          path: /home/opencode/.local/share/opencode
+        - name: opencode-workspace
+          path: /home/opencode/workspace
+
+  - name: opencode-config
+    volume:
+      size: 256Mi
+
+  - name: opencode-share
+    volume:
+      size: 1Gi
+
+  - name: opencode-workspace
+    volume:
+      size: 5Gi
