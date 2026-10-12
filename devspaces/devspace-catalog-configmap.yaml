@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-tools-samples
+  namespace: openshift-devspaces
+  labels:
+    app.kubernetes.io/part-of: che.eclipse.org
+    app.kubernetes.io/component: getting-started-samples
+data:
+  agent-tools-samples.json: |
+    [
+      {
+        "displayName": "Goose AI Agent",
+        "description": "Goose AI coding agent with the Web Terminal editor.",
+        "tags": ["AI", "Agent", "Goose", "Terminal"],
+        "url": "https://github.com/yeokh/agent-tools?df=devspaces/goose-devfile.yaml",
+        "icon": {
+          "base64data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTIiIGZpbGw9IiMyYjZjYjAiLz48dGV4dCB4PSIzMiIgeT0iNDIiIGZvbnQtc2l6ZT0iMjgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+RzwvdGV4dD48L3N2Zz4=",
+          "mediatype": "image/svg+xml"
+        }
+      },
+      {
+        "displayName": "Pi Coding Agent",
+        "description": "Pi coding agent workspace with the Web Terminal editor.",
+        "tags": ["ai", "coding-agent", "pi", "terminal"],
+        "url": "https://github.com/yeokh/agent-tools?df=devspaces/pi-devfile.yaml",
+        "icon": {
+          "base64data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTIiIGZpbGw9IiM2YjQ2YzEiLz48dGV4dCB4PSIzMiIgeT0iNDIiIGZvbnQtc2l6ZT0iMjgiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+z4A8L3RleHQ+PC9zdmc+",
+          "mediatype": "image/svg+xml"
+        }
+      }
+    ]
