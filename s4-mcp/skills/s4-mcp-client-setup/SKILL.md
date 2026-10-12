@@ -13,6 +13,10 @@ Ask the user before installing any software. Stop and report on any failed step.
 If the user has not given the S4 MCP URL, ask for it (form `https://<host>/mcp` or
 `http://<host>:8000/mcp`). There is no default. The server needs no credential; do not ask for one.
 
+Port 8000 should answers ok on /health, which is the MCP server. 
+Port 5000 is the S4 web UI. 
+Use port 8000 for the MCP server. 
+
 ## 2. Probe the server
 ```bash
 curl -fsS <BASE>/health                       # BASE = URL without /mcp; expect: ok

@@ -148,6 +148,21 @@ podman build -t quay.io/kenghua_yeo/s4-mcp:latest .
 Override the seed at run time with `-v ./my-seed:/opt/seed:ro`. Set `-e MCP_READONLY=true` if
 consuming agents must not modify objects.
 
+```bash
+# Default (baked-in) seed
+podman run -d --name s4 -p 5000:5000 -p 7480:7480 -p 8000:8000 \
+  -v s4-data:/var/lib/ceph/radosgw \
+  quay.io/kenghua_yeo/s4-mcp:latest
+
+# Mount the repo seed/ (one dir per bucket: seed/<bucket>/...), re-seed on start, read-only MCP
+podman run -d --name s4 -p 5000:5000 -p 7480:7480 -p 8000:8000 \
+  -v s4-data:/var/lib/ceph/radosgw \
+  -v ./seed:/opt/seed:ro \
+  -e SEED_FORCE=true \
+  -e MCP_READONLY=true \
+  quay.io/kenghua_yeo/s4-mcp:latest
+```
+
 Verify (wait ~45 s after start). Run inside the container — host port forwarding may not work (e.g. WSL):
 
 ```bash

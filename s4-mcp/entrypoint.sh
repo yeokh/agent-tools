@@ -16,6 +16,8 @@
 #   UI_USERNAME            Web UI login username (empty = no auth)
 #   UI_PASSWORD            Web UI login password (empty = no auth)
 #   PORT                   Node.js listen port             (default: 5000)
+#   MCP_PORT               MCP server listen port          (default: 8000)
+#   MCP_READONLY           Hide MCP write tools            (default: false)
 # ─────────────────────────────────────────────────────────────────────────────
 set -e
 
@@ -24,6 +26,8 @@ AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-s4secret}"
 S4_ADMIN_DISPLAY_NAME="${S4_ADMIN_DISPLAY_NAME:-S4 Admin}"
 RGW_DATA_DIR="${RGW_DATA_DIR:-/var/lib/ceph/radosgw}"
 PORT="${PORT:-5000}"
+MCP_PORT="${MCP_PORT:-8000}"
+MCP_READONLY="${MCP_READONLY:-false}"
 
 log() { printf '[s4] %s %s\n' "$(date '+%H:%M:%S')" "$*"; }
 
@@ -71,6 +75,13 @@ log "║  S3 API:                                                     ║"
 log "║    http://localhost:7480"
 log "║    AWS_ACCESS_KEY_ID:     ${AWS_ACCESS_KEY_ID}"
 log "║    AWS_SECRET_ACCESS_KEY: <value from AWS_SECRET_ACCESS_KEY>"
+log "║                                                               ║"
+log "║  MCP server (streamable HTTP, no auth):                      ║"
+log "║    http://localhost:${MCP_PORT}/mcp   (health: /health)"
+case "${MCP_READONLY,,}" in
+    1|true|yes) log "║    Mode: read-only (put_object/delete_object disabled)" ;;
+    *)          log "║    Mode: read-write" ;;
+esac
 log "║                                                               ║"
 log "║  Quick S3 test:                                              ║"
 log "║    export AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}"
