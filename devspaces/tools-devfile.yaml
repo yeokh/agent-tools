@@ -1,0 +1,95 @@
+schemaVersion: 2.2.0
+metadata:
+  name: openshift-cli-tools
+  displayName: OpenShift CLI Tools
+  description: >-
+    UBI 9 workspace with the OpenShift CLI tools (oc, kubectl, helm)
+    installed on start. Uses the Web Terminal editor.
+  tags:
+    - ubi9
+    - openshift
+    - oc
+    - kubectl
+    - helm
+    - terminal
+
+attributes:
+  controller.devfile.io/storage-type: per-workspace
+  # Pin Web Terminal (not VS Code). Requires the editor to be registered —
+  # see README-custom-devspace-editor.md.
+  che-editor: che-incubator/che-web-terminal/latest
+
+components:
+  - name: tools
+    container:
+      image: registry.access.redhat.com/ubi9/ubi:latest
+      command: ["tail"]
+      args: ["-f", "/dev/null"]
+      memoryRequest: 256Mi
+      memoryLimit: 1Gi
+      cpuRequest: 250m
+      cpuLimit: "1"
+      mountSources: true
+      sourceMapping: /projects
+      env:
+        # Tools are installed to /projects/.local/bin (writable and persistent
+        # under OpenShift's arbitrary UID); put it first on PATH.
+        - name: PATH
+          value: /projects/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        - name: SHELL
+          value: /bin/bash
+        - name: TERM
+          value: xterm-256color
+
+commands:
+  - id: install-tools
+    exec:
+      label: "Install oc, kubectl, helm"
+      component: tools
+      workingDir: /projects
+      commandLine: |
+        set -euo pipefail
+        BIN=/projects/.local/bin
+        mkdir -p "$BIN"
+        TMP=$(mktemp -d)
+        trap 'rm -rf "$TMP"' EXIT
+
+        case "$(uname -m)" in
+          x86_64)  OC_SUFFIX="";        HELM_ARCH=amd64 ;;
+          aarch64) OC_SUFFIX="-arm64";  HELM_ARCH=arm64 ;;
+          *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+        esac
+
+        if [ ! -x "$BIN/oc" ] || [ ! -x "$BIN/kubectl" ]; then
+          echo "Installing oc and kubectl..."
+          curl -fsSL "https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux${OC_SUFFIX}.tar.gz" \
+            | tar -xz -C "$TMP" oc kubectl
+          install -m 0755 "$TMP/oc" "$TMP/kubectl" "$BIN/"
+        fi
+
+        if [ ! -x "$BIN/helm" ]; then
+          echo "Installing helm..."
+          HELM_VERSION=$(curl -fsSL https://get.helm.sh/helm-latest-version)
+          curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${HELM_ARCH}.tar.gz" \
+            | tar -xz -C "$TMP" --strip-components=1 "linux-${HELM_ARCH}/helm"
+          install -m 0755 "$TMP/helm" "$BIN/"
+        fi
+
+        oc version --client
+        kubectl version --client
+        helm version --short
+      group:
+        kind: build
+        isDefault: true
+
+  - id: show-versions
+    exec:
+      label: "Show tool versions"
+      component: tools
+      commandLine: oc version --client && kubectl version --client && helm version --short
+      group:
+        kind: run
+
+events:
+  postStart:
+    - install-tools
