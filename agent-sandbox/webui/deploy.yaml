@@ -1,0 +1,61 @@
+# agentctl web UI in namespace "agents". ClusterIP only (no Route): the UI is unauthenticated
+# and grants shells in sandboxes. Reach it with: oc -n agents port-forward svc/agentctl-web 8080:8000
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: agentctl-web, namespace: agents}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: agentctl-web, namespace: agents}
+rules:
+- apiGroups: [agents.x-k8s.io]
+  resources: [sandboxes]
+  verbs: [get, list, create, patch, delete]
+- apiGroups: [extensions.agents.x-k8s.io]
+  resources: [sandboxclaims]
+  verbs: [get, list, create, delete]
+- apiGroups: [""]
+  resources: [pods]
+  verbs: [get, list]
+- apiGroups: [""]
+  resources: [pods/exec]
+  verbs: [create]
+- apiGroups: [""]
+  resources: [persistentvolumeclaims]
+  verbs: [delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: agentctl-web, namespace: agents}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: agentctl-web}
+subjects: [{kind: ServiceAccount, name: agentctl-web, namespace: agents}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: agentctl-web, namespace: agents}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: agentctl-web}}
+  template:
+    metadata: {labels: {app: agentctl-web}}
+    spec:
+      serviceAccountName: agentctl-web
+      containers:
+      - name: web
+        image: image-registry.openshift-image-registry.svc:5000/agents/agentctl-web:latest
+        ports: [{containerPort: 8000, name: http}]
+        env: [{name: NS, value: agents}]
+        readinessProbe: {httpGet: {path: /healthz, port: 8000}}
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {cpu: 500m, memory: 512Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: agentctl-web, namespace: agents}
+spec:
+  selector: {app: agentctl-web}
+  ports: [{name: http, port: 8000, targetPort: 8000}]

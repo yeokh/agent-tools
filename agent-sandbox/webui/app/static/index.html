@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>agentctl</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>agentctl <span class="tag" id="ns"></span></h1>
+    <div class="new">
+      <select id="agent"><option>goose</option><option>pi</option></select>
+      <input id="name" placeholder="name (optional)" />
+      <button id="new" title="Persistent sandbox with its own PVC at /workspace">New</button>
+      <button id="claim" title="Ephemeral sandbox from the warm pool">Claim</button>
+    </div>
+  </header>
+  <main>
+    <aside><ul id="list"></ul></aside>
+    <section>
+      <div id="bar">
+        <b id="active">no sandbox selected</b>
+        <span class="spacer"></span>
+        <button data-view="shell" disabled>Shell</button>
+        <button data-view="agent" disabled>Agent</button>
+        <button data-view="web" disabled>Web (ttyd)</button>
+        <button data-view="run" disabled>Run</button>
+        <button id="pause" disabled>Pause</button>
+        <button id="resume" disabled>Resume</button>
+        <button id="delete" class="danger" disabled>Delete</button>
+      </div>
+      <div id="terminal"></div>
+      <iframe id="web" hidden></iframe>
+      <div id="runpane" hidden>
+        <input type="file" id="runfile" />
+        <button id="runbtn">goose run -i &lt;file&gt; -s</button>
+        <pre id="runout"></pre>
+      </div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

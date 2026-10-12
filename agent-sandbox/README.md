@@ -1,5 +1,15 @@
 # Agent Sandbox on OpenShift: goose and pi
 
+References:
+https://docs.cloud.google.com/kubernetes-engine/docs/how-to/agent-sandbox
+https://github.com/kubernetes-sigs/agent-sandbox/
+https://cloud.google.com/blog/products/containers-kubernetes/bringing-you-agent-sandbox-on-gke-and-agent-substrate
+https://agent-sandbox.sigs.k8s.io/docs/use-cases/examples/
+https://agent-sandbox.sigs.k8s.io/
+https://kagent.dev/docs/kagent/1.x/about/architecture/agent-substrate/
+https://github.com/microsoft/agent-governance-toolkit/tree/main/examples/k8s-agent-sandbox-governed
+
+
 Runs goose and pi in sandboxes managed by the Red Hat build of Agent Sandbox
 (no OpenShell). Isolation is a plain pod (runc, `restricted-v2` SCC). VM
 isolation is a commented `runtimeClassName` placeholder in each manifest.
@@ -42,6 +52,65 @@ Underneath these are `oc exec -it <sandbox> -- goose session`, `oc port-forward 
 Other access paths:
 - Sandbox Router (`sandbox-router-svc`, `openshift-operators`): HTTP with headers `X-Sandbox-ID`, `X-Sandbox-Port`, `X-Sandbox-Namespace`. Needed for Kata pods, optional for plain pods. Expose with `oc create route edge ... --service=sandbox-router-svc --port=8080`; it is unauthenticated unless router token auth is enabled.
 - Python client: `pip install k8s-agent-sandbox`.
+
+## Web UI (agentctl in the browser)
+`webui/` is a FastAPI + xterm.js control plane that exposes the `agentctl.sh` commands in a browser. It reads
+`manifests/sandbox-*.yaml` to create sandboxes, so the manifests remain the single source of truth.
+The pattern is adapted from rh-aiservices-bu/agent-sandbox `platform/`; the code is a reimplementation (that repo states no license).
+
+| UI action | agentctl.sh equivalent | Mechanism |
+|---|---|---|
+| New | `new <agent> [name]` | create `Sandbox` from `manifests/sandbox-<agent>.yaml` (PVC at `/workspace`) |
+| Claim | `claim <agent> [name]` | create `SandboxClaim` on `<agent>-pool`, wait for binding |
+| sandbox list | `list` | `Sandbox`, `SandboxClaim`, pod readiness |
+| Shell | `shell <name>` | pod exec `bash` over WebSocket |
+| Agent | `agent <name>` | pod exec `goose session` / `pi` |
+| Web (ttyd) | `web <name>` | reverse proxy to `<sandbox>.<ns>.svc:7681` (no port-forward) |
+| Run | `run <name> <file>` | upload file to `/workspace`, stream `goose run -i <file> -s` (goose only) |
+| Pause / Resume | `pause` / `resume` | patch `spec.operatingMode` (Suspended / Running); persistent sandboxes only |
+| Delete | `delete <name>` | delete claim, or sandbox + PVC `workspace-<name>` |
+
+### Deploy
+Prerequisite: `./setup.sh install` already done (namespace `agents`, templates, warm pools, `agent-keys`).
+```bash
+oc login ...
+oc -n agents new-build --name agentctl-web --binary --strategy=docker -l app=agentctl-web
+oc -n agents patch bc/agentctl-web -p '{"spec":{"strategy":{"dockerStrategy":{"dockerfilePath":"webui/Containerfile"}}}}'
+oc -n agents start-build agentctl-web --from-dir=. --follow     # run from this directory (manifests/ is baked into the image)
+oc apply -f webui/deploy.yaml                                    # ServiceAccount, Role, RoleBinding, Deployment, Service
+oc -n agents rollout status deploy/agentctl-web
+oc -n agents port-forward svc/agentctl-web 8080:8000             # open http://localhost:8080
+```
+Update after code changes: re-run `start-build`, then `oc -n agents rollout restart deploy/agentctl-web`.
+Remove: `oc -n agents delete -f webui/deploy.yaml` (`./setup.sh teardown` also removes it with the namespace contents).
+
+### Using it
+1. Pick `goose` or `pi`, optionally enter a name, click **New** (persistent) or **Claim** (warm pool, ephemeral).
+2. Select the sandbox in the left list (green dot = ready, amber = paused).
+3. **Shell** / **Agent** open a terminal; **Web (ttyd)** shows the image's own web terminal; **Run** (goose) uploads an instruction file and streams the output.
+4. **Pause** releases the pod and keeps the PVC; **Resume** restores it; **Delete** removes the sandbox (and its PVC if persistent).
+
+### Configuration
+- `NS` (default `agents`): namespace to manage; set in `webui/deploy.yaml`, and change the Role/RoleBinding/image namespace to match.
+- `MANIFESTS_DIR` (default `/app/manifests` in the image): where `sandbox-<agent>.yaml` is read from.
+- RBAC (namespaced Role): `sandboxes` get/list/create/patch/delete; `sandboxclaims` get/list/create/delete; `pods` get/list; `pods/exec` create; `persistentvolumeclaims` delete.
+
+### Security
+There is no authentication, and there is deliberately no Route: anyone who can reach the service gets shells in the sandboxes
+and can use the `agent-keys` LLM credentials. Keep it ClusterIP and use `oc port-forward`. Before exposing it, put an auth
+proxy (e.g. OpenShift OAuth proxy) in front.
+
+### Run locally (development)
+Uses your current kubeconfig (`oc login` first). Shell, Agent and Run work from outside the cluster; the Web (ttyd) tab does not,
+because it needs cluster-internal DNS.
+```bash
+python3 -m venv /tmp/agentctl-venv && /tmp/agentctl-venv/bin/pip install -r webui/requirements.txt
+cd webui && /tmp/agentctl-venv/bin/uvicorn app.main:app --port 8080       # http://localhost:8080
+```
+
+### Status
+Smoke-tested with a mocked cluster only (health, page, list, create, name validation). Not yet tested against a live cluster:
+exec terminal, ttyd proxy, claims, headless run, pause/resume, the image build and `webui/deploy.yaml`.
 
 ## VM isolation later (placeholder)
 1. Install the OpenShift sandboxed containers operator and a `KataConfig` (bare metal: `kata`; cloud: `kata-remote` with peer pods).
