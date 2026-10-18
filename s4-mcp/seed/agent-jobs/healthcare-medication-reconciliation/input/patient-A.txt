@@ -1,0 +1,27 @@
+SYNTHETIC TEST DATA - NOT A REAL PATIENT
+
+Patient: P-3001, 78F, 62 kg. Admit 10/08/2026 for community-acquired pneumonia.
+Allergies: Sulfa (rash), Penicillin (anaphylaxis)
+Labs: SCr 1.6 mg/dL, CrCl ~28 mL/min. INR 2.6.
+
+HOME MEDICATIONS (per patient + pharmacy fill history)
+- Warfarin 5 mg PO daily (AFib)
+- Metoprolol tartrate 50 mg PO BID
+- Lisinopril 20 mg PO daily
+- Furosemide 40 mg PO daily
+- Levothyroxine 75 mcg PO daily
+- Omeprazole 20 mg PO daily
+- Sertraline 100 mg PO daily
+- Gabapentin 600 mg PO TID (neuropathy)
+
+ADMISSION ORDERS
+- Ceftriaxone 1 g IV q24h
+- Azithromycin 500 mg IV daily
+- Warfarin 5 mg PO daily
+- Metoprolol succinate 100 mg PO daily
+- Lisinopril 20 mg PO daily - HOLD for SBP <100 (current SBP 96)
+- Levothyroxine 75 mcg PO daily
+- Pantoprazole 40 mg IV daily
+- Gabapentin 600 mg PO TID
+- Enoxaparin 40 mg SC daily (DVT prophylaxis)
+- Ketorolac 15 mg IV q6h PRN pain

@@ -1,0 +1,14 @@
+SYNTHETIC TEST DATA - NOT A REAL PATIENT
+
+ED NOTE - St. Brendan Medical Center, Lowell, MA
+Pt: Walter Kincaid, 93 y/o M, SSN 123-45-6789, MRN 7731052
+Arrived 10/03/2026 02:15 via EMS from home (22 Pine Ridge Ct, Lowell, MA 01852).
+
+CC: Fall at home, R hip pain.
+HPI: Found on floor by neighbor (Carla Mendes, 978-555-0198). Unable to bear weight.
+PMH: AFib on apixaban, CKD stage 3, prior L TKA (2019).
+Exam: R leg shortened and externally rotated. Neurovascularly intact.
+Imaging: XR R hip - displaced femoral neck fracture.
+Pacemaker device serial: MDT-PM-4471920
+
+Plan: Ortho consult, hold apixaban, admit to 4 West. Son (James Kincaid) notified by phone 10/03/2026 03:40.

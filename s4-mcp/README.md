@@ -307,7 +307,7 @@ Or register `deploy/devfile.yaml` in the DevSpaces dashboard.
 
 ```
 s4-mcp/
-├── Containerfile              # Multi-stage build: ubi9/nodejs-20
+├── Containerfile              # Multi-stage build: ubi9/nodejs-24
 ├── entrypoint.sh              # Startup script (first-run user creation → supervisord)
 ├── ceph.conf                  # Ceph RGW configuration (POSIX filter + dbstore backend)
 ├── supervisord.conf           # Process supervisor config (radosgw + nodejs)

@@ -1,0 +1,11 @@
+request_id,patient_id,source,requested_level,sex,isolation,specialty,ed_wait_hours,notes
+REQ-01,P-2001,ED,ICU,F,none,medicine,6.5,septic shock on norepinephrine
+REQ-02,P-2002,ED,telemetry,M,none,cardiology,9.0,NSTEMI on heparin drip
+REQ-03,P-2003,ED,med-surg,F,airborne,medicine,4.0,rule out pulmonary TB
+REQ-04,P-2004,PACU,med-surg,M,none,orthopedics,1.0,post-op R TKA
+REQ-05,P-2005,ED,med-surg,M,contact,medicine,7.5,C. difficile colitis
+REQ-06,P-2006,ED,step-down,M,none,medicine,5.0,COPD exacerbation on BiPAP
+REQ-07,P-2007,ED,med-surg,F,none,medicine,11.0,pyelonephritis
+REQ-08,P-2008,Transfer,ICU,M,none,neurology,0.0,outside hospital stroke transfer
+REQ-09,P-2009,ED,telemetry,F,none,cardiology,3.0,syncope
+REQ-10,P-2010,ED,med-surg,M,droplet,medicine,2.5,influenza A

@@ -1,0 +1,20 @@
+SYNTHETIC TEST DATA - NOT A REAL PATIENT
+
+DISCHARGE SUMMARY
+Admit: 10/01/2026   Discharge: 10/05/2026
+Dx: Acute decompensated HFrEF (EF 30%), precipitated by dietary Na indiscretion and med nonadherence. HTN. T2DM.
+
+Hospital course: Admitted w/ 3 days DOE, orthopnea, 2+ BLE edema, wt up 4.5 kg. Diuresed w/ IV furosemide 40 mg BID, net -5.1 L. Transitioned to PO. Cr stable 1.1. K 3.6 on day 4, repleted.
+
+Discharge meds:
+- Furosemide 40 mg PO daily (NEW)
+- Sacubitril/valsartan 24/26 mg PO BID (NEW)
+- STOP lisinopril
+- Metoprolol succinate 25 mg PO daily (continue)
+- Metformin 1000 mg PO BID (continue)
+- Potassium chloride 20 mEq PO daily (NEW)
+- Spironolactone 25 mg PO daily (NEW)
+
+Instructions: 2 g Na diet, 2 L fluid restriction. Daily weights - call if gain >1 kg/day or >2 kg/wk. Ambulate as tolerated.
+F/u: Cardiology clinic in 1 wk. BMP in 3-5 days.
+Return precautions: worsening SOB, CP, syncope.

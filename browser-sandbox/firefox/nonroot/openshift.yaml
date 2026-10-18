@@ -1,0 +1,133 @@
+# Firefox Browser Sandbox (rootless) - rootless noVNC desktop. Runs under the default restricted-v2 SCC
+# (arbitrary UID, no extra grants). Build/push the image from ./Containerfile.
+#   oc apply -f openshift.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: firefox-config
+  labels:
+    app: firefox
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: firefox-secret
+  labels:
+    app: firefox
+type: Opaque
+stringData:
+  # Leave empty to disable the VNC password prompt.
+  VNC_PASSWORD: ""
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: firefox
+  labels:
+    app: firefox
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: firefox
+  template:
+    metadata:
+      labels:
+        app: firefox
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: firefox
+          image: quay.io/kenghua_yeo/firefox-nonroot:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: web-ui
+              containerPort: 6080
+          env:
+            - name: RESOLUTION
+              value: "1920x1080"
+            - name: VNC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: firefox-secret
+                  key: VNC_PASSWORD
+                  optional: true
+          readinessProbe:
+            tcpSocket:
+              port: web-ui
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: web-ui
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: firefox-config
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: firefox
+  labels:
+    app: firefox
+spec:
+  selector:
+    app: firefox
+  ports:
+    - name: web-ui
+      port: 6080
+      targetPort: web-ui
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: firefox
+  labels:
+    app: firefox
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+spec:
+  to:
+    kind: Service
+    name: firefox
+  port:
+    targetPort: web-ui
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

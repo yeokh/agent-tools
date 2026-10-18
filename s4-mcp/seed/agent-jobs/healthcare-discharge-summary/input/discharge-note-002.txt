@@ -1,0 +1,17 @@
+SYNTHETIC TEST DATA - NOT A REAL PATIENT
+
+DISCHARGE SUMMARY
+Admit: 10/03/2026   Discharge: 10/06/2026
+Dx: Community-acquired pneumonia, RLL. COPD.
+
+Hospital course: Presented w/ fever 39.1, productive cough, SpO2 88% RA. CXR RLL consolidation. Started ceftriaxone + azithromycin. Afebrile >48h, SpO2 93% RA at rest on day 3.
+
+Discharge meds:
+- Amoxicillin-clavulanate PO BID to complete 7-day course
+- Azithromycin - complete course
+- Tiotropium inhaler daily (continue)
+- Albuterol inhaler PRN (continue)
+- Prednisone taper
+
+Instructions: Incentive spirometer 10x/hr while awake. Smoking cessation counseled.
+F/u: PCP.

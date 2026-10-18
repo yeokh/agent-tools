@@ -1,13 +1,19 @@
 # Agent Sandbox on OpenShift: goose and pi
 
-References:
+References and Eco-Systems:
 https://docs.cloud.google.com/kubernetes-engine/docs/how-to/agent-sandbox
 https://github.com/kubernetes-sigs/agent-sandbox/
 https://cloud.google.com/blog/products/containers-kubernetes/bringing-you-agent-sandbox-on-gke-and-agent-substrate
 https://agent-sandbox.sigs.k8s.io/docs/use-cases/examples/
-https://agent-sandbox.sigs.k8s.io/
 https://kagent.dev/docs/kagent/1.x/about/architecture/agent-substrate/
+
+Microsoft Agent Governance Toolkit - Policy enforcement, identity, sandboxing, and SRE for autonomous AI agents.
 https://github.com/microsoft/agent-governance-toolkit/tree/main/examples/k8s-agent-sandbox-governed
+
+Sandboxes:
+https://agent-sandbox.sigs.k8s.io/docs/use-cases/examples/chrome-sandbox/
+https://agent-sandbox.sigs.k8s.io/docs/use-cases/examples/
+https://omnigent.ai/docs/use/custom-agents
 
 
 Runs goose and pi in sandboxes managed by the Red Hat build of Agent Sandbox
@@ -31,8 +37,10 @@ See also `../openshell-cli` for the OpenShell-based alternative (policy-controll
 ```bash
 oc login ...                       # cluster-admin
 export ANTHROPIC_API_KEY=...       # stored in Secret agent-keys (namespace "agents")
+oc create ns agents
 ./setup.sh install
 ```
+
 Installs operator `agent-sandbox-operator` (channel `preview-0.9`, `openshift-operators`), then applies `manifests/`: namespace `agents`, `SandboxTemplate` + `SandboxWarmPool` (1 replica) for goose and pi.
 
 ## Launch and interact
@@ -70,7 +78,7 @@ The pattern is adapted from rh-aiservices-bu/agent-sandbox `platform/`; the code
 | Pause / Resume | `pause` / `resume` | patch `spec.operatingMode` (Suspended / Running); persistent sandboxes only |
 | Delete | `delete <name>` | delete claim, or sandbox + PVC `workspace-<name>` |
 
-### Deploy
+### Deploy Web-UI
 Prerequisite: `./setup.sh install` already done (namespace `agents`, templates, warm pools, `agent-keys`).
 ```bash
 oc login ...

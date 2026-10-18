@@ -1,0 +1,26 @@
+claim_id,service_date,submit_date,payer,provider,cpt,icd10,billed_amount,paid_amount,status,carc_code,carc_description
+CLM-1001,2026-07-02,2026-07-05,Aetna,Dr. Okafor,99214,E11.9,185.00,142.30,PAID,,
+CLM-1002,2026-07-02,2026-07-05,Medicare,Dr. Okafor,99215,I10,245.00,0.00,DENIED,197,Precertification/authorization absent
+CLM-1003,2026-07-03,2026-07-06,UnitedHealthcare,Dr. Liang,73721,M25.561,1250.00,0.00,DENIED,197,Precertification/authorization absent
+CLM-1004,2026-07-03,2026-07-06,Cigna,Dr. Liang,99213,J06.9,125.00,98.10,PAID,,
+CLM-1005,2026-07-05,2026-07-08,Medicaid,Dr. Patel,11721,B35.1,95.00,0.00,DENIED,27,Expenses incurred after coverage terminated
+CLM-1006,2026-07-05,2026-07-08,Aetna,Dr. Patel,99214,E11.42,185.00,0.00,DENIED,16,Claim lacks information needed for adjudication
+CLM-1007,2026-07-08,2026-07-10,Medicare,Dr. Okafor,93000,R00.2,65.00,48.20,PAID,,
+CLM-1008,2026-07-08,2026-07-10,BlueStar,Dr. Okafor,99214,E78.5,185.00,0.00,DENIED,11,Diagnosis inconsistent with procedure
+CLM-1009,2026-07-09,2026-07-11,UnitedHealthcare,Dr. Liang,20610,M17.11,310.00,0.00,DENIED,4,Procedure code inconsistent with modifier
+CLM-1010,2026-07-09,2026-07-11,Cigna,Dr. Liang,99214,M17.11,185.00,151.00,PAID,,
+CLM-1011,2026-03-15,2026-07-12,Medicaid,Dr. Patel,99213,L03.115,125.00,0.00,DENIED,29,Time limit for filing has expired
+CLM-1012,2026-07-10,2026-07-12,Medicare,Dr. Okafor,99214,E11.9,185.00,0.00,DENIED,18,Exact duplicate claim
+CLM-1013,2026-07-12,2026-07-15,Aetna,Dr. Liang,72148,M54.16,1800.00,0.00,DENIED,197,Precertification/authorization absent
+CLM-1014,2026-07-12,2026-07-15,BlueStar,Dr. Patel,99203,E11.621,210.00,165.40,PAID,,
+CLM-1015,2026-07-15,2026-07-18,Medicare,Dr. Okafor,G0439,Z00.00,175.00,0.00,DENIED,119,Benefit maximum for this time period reached
+CLM-1016,2026-07-15,2026-07-18,UnitedHealthcare,Dr. Patel,11042,L97.512,420.00,0.00,DENIED,50,Not deemed a medical necessity
+CLM-1017,2026-07-16,2026-07-19,Cigna,Dr. Okafor,99215,I50.9,245.00,201.20,PAID,,
+CLM-1018,2026-07-18,2026-07-21,Medicaid,Dr. Liang,99213,J20.9,125.00,0.00,DENIED,27,Expenses incurred after coverage terminated
+CLM-1019,2026-07-19,2026-07-22,Aetna,Dr. Okafor,80053,E11.9,45.00,0.00,DENIED,16,Claim lacks information needed for adjudication
+CLM-1020,2026-07-20,2026-07-23,BlueStar,Dr. Liang,29881,S83.241A,3200.00,0.00,DENIED,197,Precertification/authorization absent
+CLM-1021,2026-07-22,2026-07-25,Medicare,Dr. Patel,99214,E11.42,185.00,139.80,PAID,,
+CLM-1022,2026-07-23,2026-07-26,UnitedHealthcare,Dr. Okafor,99214,I10,185.00,0.00,DENIED,11,Diagnosis inconsistent with procedure
+CLM-1023,2026-07-25,2026-07-28,Cigna,Dr. Patel,11721,B35.1,95.00,0.00,DENIED,50,Not deemed a medical necessity
+CLM-1024,2026-07-26,2026-07-29,Medicare,Dr. Liang,20610,M17.12,310.00,224.60,PAID,,
+CLM-1025,2026-07-28,2026-07-31,Aetna,Dr. Liang,99214,M54.5,185.00,0.00,DENIED,18,Exact duplicate claim

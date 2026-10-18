@@ -13,7 +13,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: Build TypeScript frontend + backend ──────────────────────────────
-FROM registry.access.redhat.com/ubi9/nodejs-20 AS node-builder
+FROM registry.access.redhat.com/ubi9/nodejs-24 AS node-builder
 
 USER 0
 WORKDIR /tmp/s4
@@ -50,13 +50,13 @@ RUN set -eux; \
 
 # ── Stage 2: Runtime — UBI9 + Ceph RGW (Reef) + Node.js ─────────────────────
 #
-# ubi9/nodejs-20 provides Node.js 20 on a UBI9 base.
+# ubi9/nodejs-24 provides Node.js 24 on a UBI9 base.
 # Ceph Reef (18.x) packages come from CEPH_REPO_BASE (default: official Reef el9).
 # For disconnected builds, point CEPH_REPO_BASE at an internal mirror and vendor
 # the remaining files via ./scripts/fetch-vendor.sh.
 #
 # POSIX filter (rgw filter = posix) requires Ceph 18.2.x+.
-FROM registry.access.redhat.com/ubi9/nodejs-20 AS runtime
+FROM registry.access.redhat.com/ubi9/nodejs-24 AS runtime
 
 USER root
 

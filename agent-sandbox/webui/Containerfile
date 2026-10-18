@@ -1,6 +1,6 @@
 # agentctl web UI. Build with the agent-sandbox/ directory as context so manifests/ is included:
 #   podman build -f webui/Containerfile -t agentctl-web .
-FROM registry.access.redhat.com/ubi9/python-311:latest
+FROM registry.access.redhat.com/ubi9/python-312:latest
 WORKDIR /app
 COPY webui/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

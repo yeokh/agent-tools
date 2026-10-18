@@ -1,0 +1,26 @@
+SYNTHETIC TEST DATA - NOT REAL PATIENTS
+Unit 4 West Med-Surg - Day shift notes (07:00-19:00), 10/08/2026
+
+ROOM 412A - Margaret Thornbury, 68F. Admit 10/06 for cellulitis R lower leg. Full code. Allergy: penicillin (hives).
+PMH T2DM, HTN. PIV L forearm 20g placed 10/06. On IV vancomycin 1250 mg q12h, next due 21:00.
+Vanc trough drawn 08:30 - result pending. POC glucose 07:30 212, 11:30 248, 16:30 265 - covered per sliding scale.
+Vitals 16:00: T 37.9, HR 96, BP 142/88, RR 18, SpO2 96% RA. Redness marked at 06:00, now extends ~2 cm past line.
+Morse fall score 45. Ambulates with walker, 1 assist. Pain 4/10 R leg, oxycodone 5 mg given 14:00.
+
+ROOM 414B - Walter Kincaid, 93M. POD 1 R hip hemiarthroplasty. DNR/DNI.
+PMH AFib, CKD3. Apixaban on hold. Hemovac drain R hip - 120 mL this shift. Foley in place, UO 30 mL/hr last 4 hrs, 18 mL/hr last 2 hrs.
+Vitals 17:00: T 37.2, HR 112 irregular, BP 102/58, RR 20, SpO2 93% 2L NC.
+Confused at 15:00 - pulled at Foley, oriented x1 (baseline x3 per son). Bed alarm on. Braden 13.
+Hgb 08:00 8.1 (pre-op 11.4). Type & screen sent. PT eval not done - pt refused AM.
+Turn q2h - last turned 16:00.
+
+ROOM 416A - Thanh Nguyen, 54M. Admit 10/07 DKA, transferred from ICU 10/08 11:00.
+Insulin drip stopped 10:00, glargine 20 units given 10:00. Diet advanced to carb-consistent.
+K 3.3 at 12:00 - KCl 20 mEq PO given 13:00, repeat BMP due 19:00.
+Vitals 18:00: T 36.8, HR 88, BP 128/80, RR 16, SpO2 98% RA. Diabetes educator consult placed.
+Contact isolation - MRSA nares positive.
+
+ROOM 418A - Luca Rossi, 36M. Admit 10/08 13:30 for observation, chest pain r/o ACS.
+Troponin 13:45 <0.01, repeat due 19:45. Telemetry - NSR. Aspirin given ED.
+Vitals 17:30: T 36.6, HR 72, BP 124/76, RR 14, SpO2 99% RA. Pain 0/10.
+Stress test scheduled AM 10/09 - NPO after midnight.

@@ -1,0 +1,221 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: ungoogled-chromium
+  annotations:
+    openshift.io/display-name: "Ungoogled Chromium Browser Sandbox"
+    description: >-
+      Ungoogled Chromium Browser Sandbox running in a containerized KasmVNC web desktop
+      (linuxserver.io image), reachable from a browser through a Route.
+      One replica only. The image runs as root, so the service account
+      ${APP_NAME} needs the anyuid SCC.
+    openshift.io/provider-display-name: "RH Workshop"
+    iconClass: icon-chrome
+    tags: "browser,ungoogled-chromium,kasmvnc,sandbox"
+  labels:
+    template: ungoogled-chromium
+message: |-
+  Ungoogled Chromium Browser Sandbox is deploying (1 replica, Recreate).
+
+  Grant the required SCC (cluster admin), then restart the pod if needed:
+    oc adm policy add-scc-to-user anyuid -z ${APP_NAME}
+    oc rollout restart deployment/${APP_NAME}
+
+  Web UI:
+    https://$(oc get route ${APP_NAME} -o jsonpath='{.spec.host}')
+objects:
+  - apiVersion: v1
+    kind: ServiceAccount
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: ${APP_NAME}-secret
+      labels:
+        app: ${APP_NAME}
+    type: Opaque
+    stringData:
+      CUSTOM_USER: ${CUSTOM_USER}
+      PASSWORD: ${PASSWORD}
+
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: ${APP_NAME}-config
+      labels:
+        app: ${APP_NAME}
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: ${STORAGE_SIZE}
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      replicas: 1
+      strategy:
+        type: Recreate
+      selector:
+        matchLabels:
+          app: ${APP_NAME}
+      template:
+        metadata:
+          labels:
+            app: ${APP_NAME}
+        spec:
+          serviceAccountName: ${APP_NAME}
+          containers:
+            - name: ungoogled-chromium
+              image: ${IMAGE_NAME}
+              imagePullPolicy: ${IMAGE_PULL_POLICY}
+              ports:
+                - name: http
+                  containerPort: 3000
+                  protocol: TCP
+                - name: https
+                  containerPort: 3001
+                  protocol: TCP
+              env:
+                - name: PUID
+                  value: "0"
+                - name: PGID
+                  value: "0"
+                - name: TZ
+                  value: ${TZ}
+                - name: CUSTOM_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: CUSTOM_USER
+                      optional: true
+                - name: PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: PASSWORD
+                      optional: true
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                - name: shm
+                  mountPath: /dev/shm
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 1Gi
+                limits:
+                  cpu: "2"
+                  memory: ${MEMORY_LIMIT}
+              readinessProbe:
+                tcpSocket:
+                  port: http
+                initialDelaySeconds: 20
+                periodSeconds: 10
+                failureThreshold: 6
+              livenessProbe:
+                tcpSocket:
+                  port: http
+                initialDelaySeconds: 60
+                periodSeconds: 30
+                failureThreshold: 3
+          volumes:
+            - name: config
+              persistentVolumeClaim:
+                claimName: ${APP_NAME}-config
+            - name: shm
+              emptyDir:
+                medium: Memory
+                sizeLimit: ${SHM_SIZE}
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      selector:
+        app: ${APP_NAME}
+      ports:
+        - name: http
+          port: 3000
+          targetPort: http
+          protocol: TCP
+        - name: https
+          port: 3001
+          targetPort: https
+          protocol: TCP
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      to:
+        kind: Service
+        name: ${APP_NAME}
+        weight: 100
+      port:
+        targetPort: https
+      tls:
+        termination: passthrough
+        insecureEdgeTerminationPolicy: Redirect
+
+parameters:
+  - name: APP_NAME
+    displayName: Application name
+    description: Name used as the prefix for all created resources.
+    value: ungoogled-chromium
+    required: true
+
+  - name: IMAGE_NAME
+    displayName: Container image
+    value: lscr.io/linuxserver/ungoogled-chromium:latest
+    required: true
+
+  - name: IMAGE_PULL_POLICY
+    displayName: Image pull policy
+    value: IfNotPresent
+    required: true
+
+  - name: STORAGE_SIZE
+    displayName: Config volume size
+    description: PVC size for /config (browser profile and settings).
+    value: 5Gi
+    required: true
+
+  - name: SHM_SIZE
+    displayName: Shared memory size
+    description: Size of the in-memory /dev/shm (podman --shm-size).
+    value: 1Gi
+    required: true
+
+  - name: MEMORY_LIMIT
+    displayName: Memory limit
+    value: 4Gi
+    required: true
+
+  - name: TZ
+    displayName: Timezone
+    value: Etc/UTC
+    required: true
+
+  - name: CUSTOM_USER
+    displayName: Web UI username
+    description: Leave empty (with PASSWORD) to disable basic auth.
+
+  - name: PASSWORD
+    displayName: Web UI password
+    description: Leave empty (with CUSTOM_USER) to disable basic auth.

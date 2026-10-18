@@ -1,0 +1,29 @@
+# Chrome sidecar: Xvnc (TigerVNC) + noVNC + Google Chrome, started on pod start.
+#
+# Build (from this folder's parent):
+#   podman build -t quay.io/<user>/chrome-sidecar:latest -f image/Containerfile .
+#   podman push quay.io/<user>/chrome-sidecar:latest
+FROM quay.io/fedora/fedora:40
+
+ARG USER_HOME_DIR="/home/user"
+ARG WORK_DIR="/projects"
+
+ENV HOME=${USER_HOME_DIR}
+
+USER 0
+
+COPY image/chrome.repo /etc/yum.repos.d/chrome.repo
+COPY --chmod=755 image/entrypoint.sh /entrypoint.sh
+COPY --chmod=755 chrome-utils.sh /usr/local/bin/chrome-utils.sh
+
+RUN dnf install -y tigervnc-server novnc google-chrome-stable alsa-firmware alsa-lib alsa-tools-firmware catatonit procps-ng openssl hostname ; \
+    dnf clean all ; \
+    chown 0:0 /etc/passwd /etc/group ; \
+    mkdir -p ${USER_HOME_DIR} ${WORK_DIR} ; \
+    chgrp -R 0 /home ; \
+    chown -R 0:0 /usr/share/novnc ; \
+    chmod -R g=u /etc/passwd /etc/group /home /usr/share/novnc
+
+WORKDIR /tmp
+
+CMD ["/usr/libexec/podman/catatonit","--","/entrypoint.sh"]

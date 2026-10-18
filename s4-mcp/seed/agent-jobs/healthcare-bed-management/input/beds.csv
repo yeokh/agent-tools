@@ -1,0 +1,21 @@
+bed_id,unit,level_of_care,room_type,negative_pressure,status,occupant_sex,occupant_isolation,expected_ready
+ICU-01,ICU,ICU,private,Yes,OCCUPIED,M,airborne,
+ICU-02,ICU,ICU,private,No,OCCUPIED,F,none,
+ICU-03,ICU,ICU,private,No,PENDING_DISCHARGE,M,none,2026-10-09 11:00
+ICU-04,ICU,ICU,private,No,OCCUPIED,F,contact,
+SD-01,Step-Down,step-down,private,No,CLEAN,,,
+SD-02,Step-Down,step-down,private,No,OCCUPIED,M,none,
+4W-410A,4 West,med-surg,semi-private,No,OCCUPIED,F,none,
+4W-410B,4 West,med-surg,semi-private,No,CLEAN,,,
+4W-412A,4 West,med-surg,semi-private,No,OCCUPIED,F,none,
+4W-412B,4 West,med-surg,semi-private,No,CLEAN,,,
+4W-416A,4 West,med-surg,semi-private,No,OCCUPIED,M,contact,
+4W-416B,4 West,med-surg,semi-private,No,CLEAN,,,
+4W-420,4 West,med-surg,private,No,DIRTY,,,2026-10-09 09:30
+4W-422,4 West,med-surg,private,Yes,CLEAN,,,
+5E-501A,5 East,med-surg,semi-private,No,OCCUPIED,M,none,
+5E-501B,5 East,med-surg,semi-private,No,CLEAN,,,
+5E-503,5 East,med-surg,private,No,PENDING_DISCHARGE,F,none,2026-10-09 13:00
+TELE-01,Telemetry,telemetry,private,No,OCCUPIED,M,none,
+TELE-02,Telemetry,telemetry,private,No,CLEAN,,,
+TELE-03,Telemetry,telemetry,private,No,DIRTY,,,2026-10-09 10:00

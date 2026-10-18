@@ -1,0 +1,26 @@
+nurse_id,name,home_unit,source,competencies,charge_qualified,hours_last_7d,last_shift_end
+RN-01,A. Morales,ICU,staff,ICU;Step-Down,Yes,36,2026-10-07 07:00
+RN-02,B. Chen,ICU,staff,ICU;Step-Down,No,24,2026-10-06 19:00
+RN-03,C. Adeyemi,ICU,staff,ICU,No,48,2026-10-08 07:00
+RN-04,D. Kowalski,ICU,staff,ICU;Step-Down;Telemetry,No,36,2026-10-07 07:00
+RN-05,E. Haddad,Step-Down,staff,Step-Down;Telemetry,Yes,24,2026-10-07 19:00
+RN-06,F. O'Brien,Step-Down,staff,Step-Down;Telemetry;Med-Surg,No,36,2026-10-08 15:00
+RN-07,G. Santos,Telemetry,staff,Telemetry;Med-Surg,Yes,12,2026-10-05 07:00
+RN-08,H. Ivanova,Telemetry,staff,Telemetry,No,36,2026-10-07 07:00
+RN-09,I. Park,Telemetry,staff,Telemetry;Med-Surg,No,24,2026-10-06 07:00
+RN-10,J. Dubois,4 West,staff,Med-Surg,Yes,36,2026-10-07 07:00
+RN-11,K. Mensah,4 West,staff,Med-Surg,No,24,2026-10-06 07:00
+RN-12,L. Rossi,4 West,staff,Med-Surg,No,36,2026-10-07 07:00
+RN-13,M. Tanaka,4 West,staff,Med-Surg;Telemetry,No,12,2026-10-04 19:00
+RN-14,N. Walsh,5 East,staff,Med-Surg,Yes,36,2026-10-07 19:00
+RN-15,O. Gupta,5 East,staff,Med-Surg,No,24,2026-10-06 19:00
+RN-16,P. Novak,5 East,staff,Med-Surg,No,36,2026-10-07 07:00
+RN-17,Q. Alvarez,ED,staff,ED,Yes,36,2026-10-07 07:00
+RN-18,R. Nakamura,ED,staff,ED;Med-Surg,No,24,2026-10-06 19:00
+RN-19,S. Murphy,ED,staff,ED,No,36,2026-10-07 19:00
+RN-20,T. Kaur,ED,staff,ED;Telemetry,No,24,2026-10-06 07:00
+RN-21,U. Fischer,Float,float,ICU;Step-Down;Telemetry;Med-Surg,No,24,2026-10-06 19:00
+RN-22,V. Okoro,Float,float,Med-Surg;Telemetry;ED,No,36,2026-10-07 07:00
+RN-23,W. Larsen,Agency,agency,ICU;Step-Down,No,0,
+RN-24,X. Silva,Agency,agency,Med-Surg;ED,No,12,2026-10-05 07:00
+RN-25,Y. Bauer,Telemetry,staff,Telemetry;Step-Down,No,52,2026-10-08 07:00

@@ -1,0 +1,23 @@
+SYNTHETIC TEST DATA - NOT A REAL PATIENT
+
+PROGRESS NOTE
+Patient: Margaret A. Thornbury    MRN: 00482913    DOB: 03/14/1958
+Date of Service: 09/22/2026
+Address: 418 Willow Creek Rd, Apt 3B, Fairhaven, MA 02719
+Phone: (508) 555-0147    Email: m.thornbury58@example.com
+Insurance: BlueStar Health, Member ID BSH-77310294
+
+Subjective: 68 y/o female presents for follow-up of type 2 diabetes and hypertension.
+Reports improved fasting glucose since starting metformin 1000 mg BID on 07/01/2026.
+Daughter, Ellen Thornbury, accompanies patient and manages medications.
+
+Objective: BP 138/86, HR 74, BMI 31.2. A1c 7.4% (prior 8.1% on 06/10/2026).
+Foot exam: diminished monofilament sensation bilaterally.
+
+Assessment/Plan:
+1. T2DM, improving - continue metformin; recheck A1c in 3 months.
+2. HTN - increase lisinopril to 20 mg daily.
+3. Peripheral neuropathy - refer to podiatry (Dr. Raj Patel, Fairhaven Foot Clinic).
+
+Patient portal: https://portal.fairhavenclinic.example/pt/00482913
+Electronically signed by Dr. Samuel Okafor, MD, NPI 1932847561, 09/22/2026 14:32

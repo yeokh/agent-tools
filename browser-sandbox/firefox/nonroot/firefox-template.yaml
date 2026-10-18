@@ -1,0 +1,195 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: firefox
+  annotations:
+    openshift.io/display-name: "Firefox Browser Sandbox (rootless)"
+    description: >-
+      Firefox Browser Sandbox (rootless) in a rootless noVNC web desktop. Runs under the default
+      restricted-v2 SCC with an arbitrary UID; no anyuid grant needed.
+      Build the image from browser-sandbox/firefox/nonroot/Containerfile and push it
+      to a registry the cluster can pull from. One replica only.
+    openshift.io/provider-display-name: "RH Workshop"
+    iconClass: icon-firefox
+    tags: "browser,firefox,novnc,sandbox,rootless"
+  labels:
+    template: firefox
+message: |-
+  Firefox Browser Sandbox (rootless) is deploying (1 replica, Recreate).
+
+  Web UI:
+    https://$(oc get route ${APP_NAME} -o jsonpath='{.spec.host}')/vnc.html
+objects:
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: ${APP_NAME}-secret
+      labels:
+        app: ${APP_NAME}
+    type: Opaque
+    stringData:
+      VNC_PASSWORD: ${VNC_PASSWORD}
+
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: ${APP_NAME}-config
+      labels:
+        app: ${APP_NAME}
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: ${STORAGE_SIZE}
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      replicas: 1
+      strategy:
+        type: Recreate
+      selector:
+        matchLabels:
+          app: ${APP_NAME}
+      template:
+        metadata:
+          labels:
+            app: ${APP_NAME}
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: firefox
+              image: ${IMAGE_NAME}
+              imagePullPolicy: ${IMAGE_PULL_POLICY}
+              ports:
+                - name: web-ui
+                  containerPort: 6080
+                  protocol: TCP
+              env:
+                - name: RESOLUTION
+                  value: ${RESOLUTION}
+                - name: VNC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APP_NAME}-secret
+                      key: VNC_PASSWORD
+                      optional: true
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                - name: shm
+                  mountPath: /dev/shm
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 1Gi
+                limits:
+                  cpu: "2"
+                  memory: ${MEMORY_LIMIT}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              readinessProbe:
+                tcpSocket:
+                  port: web-ui
+                initialDelaySeconds: 10
+                periodSeconds: 10
+                failureThreshold: 6
+              livenessProbe:
+                tcpSocket:
+                  port: web-ui
+                initialDelaySeconds: 60
+                periodSeconds: 30
+                failureThreshold: 3
+          volumes:
+            - name: config
+              persistentVolumeClaim:
+                claimName: ${APP_NAME}-config
+            - name: shm
+              emptyDir:
+                medium: Memory
+                sizeLimit: ${SHM_SIZE}
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+    spec:
+      selector:
+        app: ${APP_NAME}
+      ports:
+        - name: web-ui
+          port: 6080
+          targetPort: web-ui
+          protocol: TCP
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${APP_NAME}
+      labels:
+        app: ${APP_NAME}
+      annotations:
+        haproxy.router.openshift.io/timeout: 1h
+    spec:
+      to:
+        kind: Service
+        name: ${APP_NAME}
+        weight: 100
+      port:
+        targetPort: web-ui
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
+
+parameters:
+  - name: APP_NAME
+    displayName: Application name
+    value: firefox
+    required: true
+
+  - name: IMAGE_NAME
+    displayName: Container image
+    description: Image built from browser-sandbox/firefox/nonroot/Containerfile.
+    value: quay.io/kenghua_yeo/firefox-nonroot:latest
+    required: true
+
+  - name: IMAGE_PULL_POLICY
+    displayName: Image pull policy
+    value: IfNotPresent
+    required: true
+
+  - name: STORAGE_SIZE
+    displayName: Config volume size
+    value: 5Gi
+    required: true
+
+  - name: SHM_SIZE
+    displayName: Shared memory size
+    value: 1Gi
+    required: true
+
+  - name: MEMORY_LIMIT
+    displayName: Memory limit
+    value: 4Gi
+    required: true
+
+  - name: RESOLUTION
+    displayName: Desktop resolution
+    value: 1920x1080
+    required: true
+
+  - name: VNC_PASSWORD
+    displayName: VNC password
+    description: Leave empty to disable the password prompt.

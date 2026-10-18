@@ -1,0 +1,27 @@
+SYNTHETIC TEST DATA - NOT A REAL PATIENT
+
+Patient: P-3002, 54M, 88 kg. Admit 10/08/2026 for diabetic foot infection, L great toe.
+Allergies: NKDA
+Labs: SCr 0.9 mg/dL, CrCl ~105 mL/min. Glucose 284.
+
+HOME MEDICATIONS
+- Insulin glargine 30 units SC at bedtime
+- Insulin lispro 8 units SC with meals
+- Metformin 1000 mg PO BID
+- Atorvastatin 40 mg PO daily
+- Lipitor 40 mg PO daily
+- Aspirin 81 mg PO daily
+- Tramadol 50 mg PO q6h PRN pain
+- Fluoxetine 40 mg PO daily
+
+ADMISSION ORDERS
+- Vancomycin 1500 mg IV q12h
+- Piperacillin-tazobactam 4.5 g IV q8h
+- Insulin glargine 30 units SC daily
+- Insulin lispro sliding scale SC with meals
+- Atorvastatin 40 mg PO daily
+- Aspirin 81 mg PO daily
+- Tramadol 100 mg PO q6h PRN pain
+- Linezolid 600 mg IV q12h
+- Fluoxetine 40 mg PO daily
+- MRI L foot with gadolinium contrast - scheduled 10/09

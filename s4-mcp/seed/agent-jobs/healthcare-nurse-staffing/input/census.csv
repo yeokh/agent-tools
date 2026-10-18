@@ -1,0 +1,7 @@
+unit,patients,acuity_1,acuity_2,acuity_3,acuity_4
+ICU,9,0,1,3,5
+Step-Down,7,0,2,4,1
+Telemetry,14,2,6,5,1
+4 West,23,6,10,6,1
+5 East,18,5,8,4,1
+ED,20,4,7,6,3
