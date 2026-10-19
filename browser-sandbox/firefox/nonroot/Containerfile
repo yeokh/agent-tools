@@ -8,6 +8,9 @@
 FROM docker.io/library/debian:trixie-slim
 
 ARG BROWSER=firefox
+ARG NOVNC_VERSION=1.7.0
+ARG TIGERVNC_VERSION=1.16.2
+ARG TIGERVNC_SHA256=5b70c84baefc09a030cfc78315c34ccb55b2a0dde4092b7da67a1962c5f0dea6
 
 ENV DEBIAN_FRONTEND=noninteractive \
     HOME=/config \
@@ -27,7 +30,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl xz-utils bzip2 tigervnc-standalone-server tigervnc-tools \
-      novnc websockify openbox x11-utils fonts-liberation fonts-noto-core fonts-noto-color-emoji \
+      websockify openbox x11-utils fonts-liberation fonts-noto-core fonts-noto-color-emoji \
       libgtk-3-0 libdbus-glib-1-2 libasound2t64 libnss3 libxss1 libcups2 libxkbcommon0 \
       libatk-bridge2.0-0 libxcomposite1 libxdamage1 libxrandr2 libpango-1.0-0 libcairo2 \
  && rm -rf /var/lib/apt/lists/* \
@@ -35,6 +38,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       curl -fsSL "https://download.mozilla.org/?product=firefox-latest&os=linux64&lang=en-US" \
         | tar -xJ -C /opt && ln -s /opt/firefox/firefox /usr/local/bin/browser; \
     else echo "unknown BROWSER=$BROWSER" >&2; exit 1; fi
+
+# TigerVNC from the upstream release (Debian 13 ships 1.15). The apt package
+# stays installed for its runtime libraries and XKB data; /usr/local/bin wins in PATH.
+RUN curl -fsSL -o /tmp/tigervnc.tgz \
+      "https://sourceforge.net/projects/tigervnc/files/stable/${TIGERVNC_VERSION}/tigervnc-${TIGERVNC_VERSION}.x86_64.tar.gz/download" \
+ && echo "${TIGERVNC_SHA256}  /tmp/tigervnc.tgz" | sha256sum -c - \
+ && tar -xzf /tmp/tigervnc.tgz -C /usr/local/bin --strip-components=3 \
+      "tigervnc-${TIGERVNC_VERSION}.x86_64/usr/bin/Xvnc" "tigervnc-${TIGERVNC_VERSION}.x86_64/usr/bin/vncpasswd" \
+ && rm /tmp/tigervnc.tgz
+
+# noVNC from the upstream release (Debian ships an older one).
+RUN mkdir -p /opt/novnc \
+ && curl -fsSL "https://github.com/novnc/noVNC/archive/refs/tags/v${NOVNC_VERSION}.tar.gz" \
+    | tar -xz -C /opt/novnc --strip-components=1 \
+ && ln -s vnc.html /opt/novnc/index.html
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 

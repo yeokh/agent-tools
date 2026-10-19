@@ -18,9 +18,10 @@ if [ -n "$VNC_PASSWORD" ]; then
   SEC="-SecurityTypes VncAuth -PasswordFile $HOME/.vnc/passwd"
 fi
 
+# -ac: TigerVNC 1.16 enables X access control by default; clients are in-container only.
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 Xvnc "$DISPLAY" -geometry "$RESOLUTION" -depth 24 -rfbport 5901 $SEC \
-  -localhost -AlwaysShared &
+  -localhost -AlwaysShared -ac &
 for i in $(seq 1 50); do xdpyinfo >/dev/null 2>&1 && break; sleep 0.2; done
 
 openbox &
@@ -33,4 +34,4 @@ set -- "$@" $FF_CUSTOM_ARGS
 [ -n "$FF_OPEN_URL" ] && set -- "$@" "$FF_OPEN_URL"
 ( while true; do browser "$@"; sleep 2; done ) &
 
-exec websockify --web /usr/share/novnc 6080 localhost:5901
+exec websockify --web /opt/novnc 6080 localhost:5901

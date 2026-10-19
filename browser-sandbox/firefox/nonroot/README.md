@@ -4,7 +4,7 @@ Firefox in a noVNC web desktop that runs as an arbitrary
 non-root UID, so it deploys under the default `restricted-v2` SCC (no `anyuid`
 grant, no cluster-admin).
 
-Stack (Debian 13): Xvnc (TigerVNC 1.15) + openbox + the browser + websockify/noVNC 1.6 on port 6080. No sound or GPU/video support.
+Stack (Debian 13): Xvnc (TigerVNC 1.16) + openbox + the browser + websockify/noVNC 1.7 on port 6080. No sound or GPU/video support.
 
 ## Layout
 
