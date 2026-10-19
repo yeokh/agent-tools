@@ -76,6 +76,12 @@ objects:
               env:
                 - name: RESOLUTION
                   value: ${RESOLUTION}
+                - name: FF_OPEN_URL
+                  value: ${FF_OPEN_URL}
+                - name: FF_KIOSK
+                  value: ${FF_KIOSK}
+                - name: FF_CUSTOM_ARGS
+                  value: ${FF_CUSTOM_ARGS}
                 - name: VNC_PASSWORD
                   valueFrom:
                     secretKeyRef:
@@ -189,6 +195,19 @@ parameters:
     displayName: Desktop resolution
     value: 1920x1080
     required: true
+
+  - name: FF_OPEN_URL
+    displayName: Start URL (empty for none)
+    value: ""
+
+  - name: FF_KIOSK
+    displayName: Kiosk mode (1 to enable)
+    value: "0"
+    required: true
+
+  - name: FF_CUSTOM_ARGS
+    displayName: Extra Firefox arguments
+    value: ""
 
   - name: VNC_PASSWORD
     displayName: VNC password

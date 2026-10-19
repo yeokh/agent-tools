@@ -57,6 +57,12 @@ spec:
           env:
             - name: RESOLUTION
               value: "1920x1080"
+            - name: FF_OPEN_URL
+              value: ""
+            - name: FF_KIOSK
+              value: "0"
+            - name: FF_CUSTOM_ARGS
+              value: ""
             - name: VNC_PASSWORD
               valueFrom:
                 secretKeyRef:

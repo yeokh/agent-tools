@@ -25,6 +25,12 @@ for i in $(seq 1 50); do xdpyinfo >/dev/null 2>&1 && break; sleep 0.2; done
 
 openbox &
 # Restart the browser if it exits so the desktop is never empty.
-( while true; do browser; sleep 2; done ) &
+# FF_KIOSK=1 -> kiosk mode; FF_OPEN_URL -> start page; FF_CUSTOM_ARGS -> extra flags.
+set --
+[ "$FF_KIOSK" = "1" ] && set -- --kiosk
+# shellcheck disable=SC2086
+set -- "$@" $FF_CUSTOM_ARGS
+[ -n "$FF_OPEN_URL" ] && set -- "$@" "$FF_OPEN_URL"
+( while true; do browser "$@"; sleep 2; done ) &
 
 exec websockify --web /usr/share/novnc 6080 localhost:5901

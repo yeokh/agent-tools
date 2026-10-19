@@ -4,7 +4,7 @@ Firefox in a noVNC web desktop that runs as an arbitrary
 non-root UID, so it deploys under the default `restricted-v2` SCC (no `anyuid`
 grant, no cluster-admin).
 
-Stack: Xvnc (TigerVNC) + openbox + the browser + websockify/noVNC on port 6080.
+Stack (Debian 13): Xvnc (TigerVNC 1.15) + openbox + the browser + websockify/noVNC 1.6 on port 6080. No sound or GPU/video support.
 
 ## Layout
 
@@ -72,6 +72,9 @@ Service (6080) and an edge-TLS Route. `/dev/shm` is a memory-backed `emptyDir`
 | `SHM_SIZE` | `1Gi` | `/dev/shm` size |
 | `MEMORY_LIMIT` | `4Gi` | |
 | `RESOLUTION` | `1920x1080` | Desktop size |
+| `FF_OPEN_URL` | empty | Start page |
+| `FF_KIOSK` | `0` | `1` starts Firefox in kiosk mode |
+| `FF_CUSTOM_ARGS` | empty | Extra Firefox command-line arguments |
 | `VNC_PASSWORD` | empty | Empty disables the password prompt |
 
 ## How it runs without root
