@@ -14,15 +14,13 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: goose
-        image: quay.io/kenghua_yeo/goose-ttyd:v1
+        image: quay.io/kenghua_yeo/goose-ttyd:latest
         workingDir: /workspace
         ports:
         - {containerPort: 7681, name: ttyd}
         envFrom:
         - secretRef: {name: agent-keys}
         env:
-        - {name: GOOSE_PROVIDER, value: anthropic}
-        - {name: GOOSE_MODEL, value: claude-sonnet-5-5}
         - {name: GOOSE_DISABLE_KEYRING, value: "1"}
         resources:
           requests: {cpu: 250m, memory: 512Mi}
