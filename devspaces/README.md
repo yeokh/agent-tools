@@ -3,8 +3,13 @@ https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.30/insta
 Via Web Console
 - Use oc command to login as admin and create project "openshift-devspaces"
 - $ oc create namespace openshift-devspaces
-- Manually install OpenShift Dev Spaces Operator and instantiate in "openshift-devspaces"
+- Manually install OpenShift Dev Spaces Operator
 - DevWorkspace Operator should be automatically installed as a dependency.
+- $ oc create namespace devspaces
+- Instantiate in "devspaces"  - Set to allow more than 1 workspaces per user
+- $ oc get pods -n devspaces  >> Wait for all pods to be runnint
+- Refresh web console or ai dashboard  >> Wait for Dev Spaces link to appear
+- OR just open https://devspaces.apps.<cluster-domain>/
 
 Via CLI
 - Download dsc CLI
