@@ -1,0 +1,23 @@
+# Apply in the same OpenShift project as openshift.yaml:
+#   oc apply -f openshift-route.yaml
+# Uses the ingress controller's default certificate and generated hostname.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: llama-server
+  labels:
+    app: llama-server
+  annotations:
+    # Allow time for CPU inference before the response starts.
+    haproxy.router.openshift.io/timeout: 600s
+spec:
+  to:
+    kind: Service
+    name: llama-server
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

@@ -1,0 +1,8 @@
+ARG BASE_IMAGE=ghcr.io/ggml-org/llama.cpp:server
+FROM ${BASE_IMAGE}
+ARG MODEL=qwen2.5-3b-instruct-q4_k_m.gguf
+# Model weights are an image layer; no volume or runtime download is needed.
+COPY --chmod=0444 models/Offline/${MODEL} /models/${MODEL}
+# A non-root default; OpenShift can override this with an arbitrary UID.
+USER 1001
+CMD ["--model", "/models/qwen2.5-3b-instruct-q4_k_m.gguf", "--alias", "local-qwen", "--host", "0.0.0.0", "--port", "8080", "--n-gpu-layers", "0", "--threads", "4", "--ctx-size", "4096", "--parallel", "1"]

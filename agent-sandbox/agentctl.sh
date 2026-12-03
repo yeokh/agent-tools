@@ -9,7 +9,7 @@ usage() { cat <<'U'
 agentctl.sh <command> [args]
   new <goose|pi> [name]        persistent sandbox (own PVC at /workspace); default name <agent>-dev
   claim <goose|pi> [name]      sandbox from the warm pool (fast, ephemeral); prints its name
-  list                         sandboxes, claims, pods
+  list                         sandboxes and pods with claim name, agent, readiness, status
   shell <name>                 bash in the sandbox
   agent <name>                 start the agent (goose session | pi)
   run <name> <file> [args]     headless: copy file in, run `goose run -i <file> -s` (goose only)
@@ -26,6 +26,50 @@ resolve() {
   echo "${s:-$n}"
 }
 agent_of() { $O get pod "$1" -o jsonpath='{.spec.containers[0].name}'; }
+
+# Join claim bindings to Sandboxes and their pods without one API call per row.
+list_agents() {
+  command -v jq >/dev/null || { echo "list requires jq" >&2; return 1; }
+  local data
+  data=$(oc --request-timeout=15s -n "$NS" get sandbox,sandboxclaim,pods -o json)
+  jq -r '
+    def agent: .spec.containers[0].name // "-";
+    def ready:
+      ([.status.containerStatuses[]? | select(.ready == true)] | length | tostring)
+      + "/" + (.spec.containers | length | tostring);
+    def state:
+      if .metadata.deletionTimestamp then "Terminating"
+      else ([.status.containerStatuses[]?.state.waiting.reason // empty][0]
+            // .status.phase // "Unknown") end;
+    def belongs($s):
+      .metadata.name == $s.metadata.name or
+      any(.metadata.ownerReferences[]?; .kind == "Sandbox" and .name == $s.metadata.name);
+    .items as $items |
+    [$items[] | select(.kind == "Sandbox")] | sort_by(.metadata.name) as $sandboxes |
+    [$items[] | select(.kind == "SandboxClaim")] as $claims |
+    [$items[] | select(.kind == "Pod")] as $pods |
+    (["CLAIM", "AGENT", "SANDBOX", "POD", "READY", "STATUS"],
+     ($sandboxes[] as $s |
+       ([$claims[] | select(.status.sandbox.name == $s.metadata.name) | .metadata.name] | join(",")) as $claim |
+       ([$pods[] | select(belongs($s))]) as $matched |
+       (if ($matched | length) > 0 then
+          $matched[] | [($claim | if . == "" then "-" else . end), agent,
+                         $s.metadata.name, .metadata.name, ready, state]
+        else
+          [($claim | if . == "" then "-" else . end),
+           ($s.spec.podTemplate.spec.containers[0].name // "-"), $s.metadata.name, "-", "-",
+           (if $s.spec.operatingMode == "Suspended" then "Suspended" else "Pending" end)]
+        end)),
+     ($claims[] | select(.status.sandbox.name as $name |
+       all($sandboxes[]; .metadata.name != $name)) |
+       [.metadata.name, "-", (.status.sandbox.name // "-"), "-", "-", "Pending"]),
+     ($pods[] | select(. as $p | all($sandboxes[]; . as $s | $p | belongs($s) | not)) |
+       ["-", agent, "-", .metadata.name, ready, state])) | @tsv
+  ' <<< "$data" | awk -F '\t' '
+    { for (i = 1; i <= NF; i++) { cell[NR,i] = $i; if (length($i) > width[i]) width[i] = length($i) } }
+    END { for (r = 1; r <= NR; r++) { for (i = 1; i <= 6; i++) printf "%-*s%s", width[i], cell[r,i], (i == 6 ? "\n" : "  ") } }
+  '
+}
 
 cmd=${1:-help}; shift || true
 case $cmd in
@@ -44,7 +88,7 @@ spec:
 YAML
     until [[ -n $($O get sandboxclaim "$n" -o jsonpath='{.status.sandbox.name}' 2>/dev/null) ]]; do sleep 1; done
     echo "claim: $n  sandbox: $(resolve "$n")" ;;
-  list) $O get sandbox,sandboxclaim,pods ;;
+  list) list_agents ;;
   shell) p=$(resolve "${1:?name}"); exec $O exec -it "$p" -- bash ;;
   agent)
     p=$(resolve "${1:?name}")

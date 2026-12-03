@@ -1,0 +1,5 @@
+*
+!Containerfile
+!models/
+!models/Offline/
+!models/Offline/*.gguf

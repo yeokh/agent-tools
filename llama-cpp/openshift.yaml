@@ -1,0 +1,84 @@
+# Replace REGISTRY/PROJECT with your disconnected registry and project.
+# Apply in your target project: oc apply -f openshift.yaml
+# This image includes the GGUF model; no volumes or downloads are required.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-server
+spec:
+  replicas: 1
+  # Avoid running two model instances during updates.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: llama-server
+  template:
+    metadata:
+      labels:
+        app: llama-server
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: quay.io/kenghua_yeo/llama-cpu:offline 
+          imagePullPolicy: IfNotPresent
+          args:
+            - --model
+            - /models/qwen2.5-3b-instruct-q4_k_m.gguf
+            - --alias
+            - local-qwen
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - --n-gpu-layers
+            - "0"
+            - --threads
+            - "4"
+            - --ctx-size
+            - "4096"
+            - --parallel
+            - "1"
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llama-server
+spec:
+  type: ClusterIP
+  selector:
+    app: llama-server
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
